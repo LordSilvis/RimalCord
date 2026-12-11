@@ -12,6 +12,11 @@ function autoPick() {
   if (snapshot.installs.length === 0 && classicSnapshot.installs.length > 0) setMode('classic');
 }
 
+// your real Discord with Phoenix switched on was found: no need to download an extra Phoenix build
+function hasRealPhoenix() {
+  return (snapshot?.installs || []).some((i) => !i.is_managed && String(i.label).includes('(Phoenix '));
+}
+
 function currentInstalls() {
   return (mode === 'classic' ? classicSnapshot?.installs : snapshot?.installs) || [];
 }
@@ -218,10 +223,13 @@ window.__phencordEvent = function(evt) {
   }
   if (evt.type === 'snapshot') {
     snapshot = evt.data;
-    document.getElementById('installerVer').textContent = `Installer v${snapshot.version} (${snapshot.os}/${snapshot.arch})`;
+    // version, build and system, so you always see exactly which installer you have
+    const build = snapshot.build && snapshot.build !== 'unknown' ? ` · build ${snapshot.build}` : '';
+    document.getElementById('installerVer').textContent = `Installer v${snapshot.version}${build} (${snapshot.os}/${snapshot.arch})`;
     if (mode === 'phoenix' && snapshot.installs.length > 0 && selectedIdx > snapshot.installs.length) {
       selectedIdx = 0;
     }
+    document.getElementById('phoenixBtn').style.display = mode === 'classic' || hasRealPhoenix() ? 'none' : '';
     renderList();
     autoPick();
     return;
@@ -266,11 +274,21 @@ window.__phencordEvent = function(evt) {
     return;
   }
   if (evt.type === 'update_err') {
+    // say what happened instead of a vague "Local Dev Build", and let people try again
     const el = document.getElementById('releaseStatus');
     const span = document.createElement('span');
     span.className = 'tag-yellow';
-    span.textContent = 'Local Dev Build';
-    el.replaceChildren(span);
+    span.textContent = "Couldn't check for updates";
+    span.title = String(evt.message || '');
+    const retry = document.createElement('button');
+    retry.className = 'update-btn';
+    retry.type = 'button';
+    retry.textContent = 'Try again';
+    retry.onclick = () => {
+      el.textContent = 'Checking latest rimalcord build...';
+      send({ action: 'check_update' });
+    };
+    el.replaceChildren(span, retry);
     return;
   }
   if (evt.type === 'sigscan') {
@@ -340,7 +358,7 @@ function setMode(next) {
   document.getElementById('tabClassic').classList.toggle('active', classic);
   document.getElementById('modeChip').textContent = classic ? 'Classic Discord' : 'Discord Phoenix';
   document.getElementById('cardTitle').textContent = classic ? 'Select a Discord Install' : 'Select a Discord Phoenix Install';
-  document.getElementById('phoenixBtn').style.display = classic ? 'none' : '';
+  document.getElementById('phoenixBtn').style.display = classic || hasRealPhoenix() ? 'none' : '';
   document.body.classList.toggle('classic', classic);
   if (classic) send({ action: 'classic_init' });
   renderList();

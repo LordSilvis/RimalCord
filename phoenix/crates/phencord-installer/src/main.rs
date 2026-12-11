@@ -127,7 +127,23 @@ pub(crate) enum UiEvent {
     Quit,
 }
 
+/// rimalcord: on many Linux setups (NVIDIA, some Wayland/VM drivers) WebKitGTK's GPU path draws only a
+/// grey window. These switch it to a path that always works, unless the user set them already.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn linux_webview_workarounds() {
+    for (key, value) in [
+        ("WEBKIT_DISABLE_DMABUF_RENDERER", "1"),
+        ("WEBKIT_DISABLE_COMPOSITING_MODE", "1"),
+    ] {
+        if std::env::var_os(key).is_none() {
+            std::env::set_var(key, value);
+        }
+    }
+}
+
 fn main() -> Result<()> {
+    #[cfg(all(unix, not(target_os = "macos")))]
+    linux_webview_workarounds();
     actions::cleanup_old_installer_backup();
     let event_loop = EventLoopBuilder::<UiEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();

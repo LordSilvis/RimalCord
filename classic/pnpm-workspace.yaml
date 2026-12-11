@@ -69,5 +69,6 @@ overrides:
     ws: ^8.23.2
     terser: ^5.51.3
     css-what: ^8.1.0
+    moment: ^2.31.0
 minimumReleaseAgeExclude:
     - "@vencord/monaco-editor@0.57.0-beta.4"

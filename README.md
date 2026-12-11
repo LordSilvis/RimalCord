@@ -6,7 +6,7 @@
 
 **Your own Vencord. For the new Discord Phoenix and for classic Discord.**
 
-317 plugins · 35 themes · QuickCSS · updates itself · Windows & Linux
+317 plugins · 36 themes · QuickCSS · updates itself · Windows & Linux
 
 [**Download**](https://rimals.wtf/download) · [Plugins](https://rimals.wtf/plugins) · [Themes](https://rimals.wtf/themes) · [Install guide](https://rimals.wtf/install) · [Updates](https://rimals.wtf/updates)
 
@@ -55,7 +55,7 @@ On classic they're slash commands only you see. On Phoenix you send the command 
 
 ## Themes
 
-35 themes of our own, dark and light, from **Classic 2016** to **Synthwave**. Every one works on both versions, and any BetterDiscord or Vencord `.theme.css` works too.
+36 themes of our own, dark and light, from **Rimals OG** to **Synthwave**. Every one works on both versions, and any BetterDiscord or Vencord `.theme.css` works too.
 
 <div align="center">
 <img src=".github/assets/themes.png" alt="Classic 2016 theme" width="88%" />

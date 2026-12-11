@@ -34,6 +34,9 @@ pub struct DetectedInstall {
 #[derive(Clone, Debug, Serialize)]
 pub struct EnvSnapshot {
     pub version: String,
+    /// rimalcord: the commit this installer was built from, shown next to the version
+    pub build: String,
+    pub channel: String,
     pub os: String,
     pub arch: String,
     pub phencord_home: String,

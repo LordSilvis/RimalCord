@@ -6,7 +6,7 @@ use std::path::{Component, Path, PathBuf};
 use anyhow::{bail, Context, Result};
 use phencord_common::PhencordPaths;
 use phencord_sigscan::patcher;
-use phencord_updater::CURRENT_VERSION;
+use phencord_updater::{BUILD_CHANNEL, BUILD_COMMIT, CURRENT_VERSION};
 
 use super::payload::has_bundled_loader;
 use super::{DetectedInstall, EnvSnapshot};
@@ -379,6 +379,13 @@ pub fn find_all_phoenix_installs() -> Vec<DetectedInstall> {
         );
     }
 
+    // rimalcord: when your real Discord with Phoenix is there, hide the extra Phoenix build that
+    // "Download Phoenix" fetched, so nobody installs into the wrong Discord by accident
+    let has_real = found.iter().any(|d| !d.is_managed && d.label.contains("(Phoenix "));
+    if has_real {
+        found.retain(|d| !d.is_managed);
+    }
+
     found
 }
 
@@ -386,6 +393,8 @@ pub fn collect_snapshot() -> Result<EnvSnapshot> {
     let paths = PhencordPaths::resolve()?;
     Ok(EnvSnapshot {
         version: CURRENT_VERSION.to_owned(),
+        build: BUILD_COMMIT.chars().take(7).collect(),
+        channel: BUILD_CHANNEL.to_owned(),
         os: env::consts::OS.to_owned(),
         arch: env::consts::ARCH.to_owned(),
         phencord_home: paths.root.display().to_string(),

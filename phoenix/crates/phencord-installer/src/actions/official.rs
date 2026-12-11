@@ -121,9 +121,19 @@ pub(super) fn install_official(
         super::loader_name(),
     )?;
     set_marked(root, true);
-    let mut msg = String::from(
-        "rimalcord is set up without changing any Discord file.\nStart Discord from \"Discord Phoenix (rimalcord)\" in the Start Menu. It keeps working after Discord updates.",
-    );
+    // the extra Phoenix build "Download Phoenix" may have fetched is not needed with the real Discord
+    let extra = paths.root.join("phoenix");
+    if extra.is_dir() && paths.root.file_name().is_some_and(|n| n.eq_ignore_ascii_case("RimalcordPhoenix")) {
+        let _ = fs::remove_dir_all(&extra);
+    }
+    // like Vencord: close Discord and open it again, now with rimalcord in it
+    close_discord(exe);
+    let started = launch_official(root, false).is_ok();
+    let mut msg = String::from(if started {
+        "rimalcord is installed and Discord is restarting with it now.\nNext time start Discord from \"Discord Phoenix (rimalcord)\" in the Start Menu. It keeps working after Discord updates."
+    } else {
+        "rimalcord is installed. Start Discord from \"Discord Phoenix (rimalcord)\" in the Start Menu. It keeps working after Discord updates."
+    });
     if restored {
         msg.push_str("\nThe Discord file an older rimalcord had changed is back to original, so Discord's Phoenix switch works again.");
     }
