@@ -1,0 +1,135 @@
+# Based partially on Alyxia's work, thanks so much!
+
+name: rimalcord installer
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - installer-v*
+
+env:
+  VERSION: ${{ github.ref_name }}
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: installer
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: "1.27"
+
+      - name: Build CLI
+        run: make
+
+      - name: Build GUI on glibc 2.31
+        run: |
+          docker run --rm \
+            -v "$PWD:/src:ro" -v "$PWD/build:/src/build" -w /src \
+            -v "$(go env GOROOT):/usr/local/go:ro" \
+            -e VERSION \
+            ubuntu:20.04@sha256:8feb4d8ca5354def3d8fce243717141ce31e2c428701f6682bd2fafe15388214 \
+            bash scripts/build-linux-gui.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: RimalcordInstaller-linux
+          path: |
+            installer/build/RimalcordInstallerCli-linux
+            installer/build/RimalcordInstaller-linux
+
+  build-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: installer
+
+    steps:
+      - name: Install Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: "1.27"
+
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~\AppData\Local\go-build
+            ~\go\pkg\mod
+          key: ${{ runner.os }}-go-${{ hashFiles('installer/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-go-
+
+      - name: Setup MSYS2
+        uses: msys2/setup-msys2@66cd2cce69caa17b53920067426061ca1de3a884 # v2.32.0
+
+      - name: Install Windows dependencies
+        shell: msys2 {0}
+        run: |
+          pacman -S --noconfirm git mingw-w64-x86_64-gcc mingw-w64-x86_64-SDL2 mingw-w64-x86_64-go make
+
+      - name: Install Go dependencies
+        shell: msys2 {0}
+        run: |
+          export GOROOT=/mingw64/lib/go
+          export GOPATH=/mingw64
+          go get -v
+          go install github.com/tc-hib/go-winres@d743268d7ea168077ddd443c4240562d4f5e8c3e  # v0.3.3
+
+      - name: Build
+        shell: msys2 {0}
+        run: |
+          make GUI=1 VERSION=${{ env.VERSION }}
+          make ARCH=386 VERSION=${{ env.VERSION }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: RimalcordInstaller-windows
+          path: installer/build/*.exe
+
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/installer-v')
+    needs: [build-linux, build-windows]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: RimalcordInstaller-linux
+          path: build-linux
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: RimalcordInstaller-windows
+          path: build-windows
+
+      - name: Create the release
+        uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
+        with:
+          tag_name: installer
+          name: ${{ env.VERSION }}
+          prerelease: true
+          draft: false
+          make_latest: false
+          fail_on_unmatched_files: true
+          files: |
+            build-linux/RimalcordInstallerCli-linux
+            build-linux/RimalcordInstaller-linux
+            build-windows/RimalcordInstallerCli.exe
+            build-windows/RimalcordInstaller.exe

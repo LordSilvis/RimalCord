@@ -1,0 +1,35 @@
+{
+  "RT_GROUP_ICON": {
+    "APP": {
+      "0000": [
+        "icon.png"
+      ]
+    }
+  },
+  "RT_MANIFEST": {
+    "#1": {
+      "0409": {
+        "description": "An installer for rimalcord, a Discord mod",
+        "minimum-os": "win10",
+        "execution-level": "as invoker",
+        "dpi-awareness": "per monitor v2"
+      }
+    }
+  },
+  "RT_VERSION": {
+    "#1": {
+      "0000": {
+        "info": {
+          "0409": {
+            "Comments": "Comments",
+            "CompanyName": "rimalcord",
+            "FileDescription": "rimalcord Installer",
+            "LegalCopyright": "© 2026 Vendicated and Contributors - GPL3.0-or-later",
+            "ProductName": "rimalcord Installer",
+            "ProductVersion": ""
+          }
+        }
+      }
+    }
+  }
+}

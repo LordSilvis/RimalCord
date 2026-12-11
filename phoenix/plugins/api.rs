@@ -1,0 +1,30 @@
+//! Unified Native Plugin API for Phencord.
+//!
+//! Every built-in native plugin lives inside the top-level `plugins/` directory and implements
+//! [`NativePlugin`]. Plugins declare their exact Vencord metadata, tags, settings schema, and
+//! required [`HookCaps`]. Disabled plugins NEVER activate, install ZERO native hooks, and consume
+//! ZERO runtime CPU or memory.
+
+#[path = "api/context.rs"]
+mod context;
+#[path = "api/helpers.rs"]
+mod helpers;
+#[path = "api/types.rs"]
+mod types;
+
+#[allow(unused_imports)]
+pub use context::{NativePlugin, PluginContext};
+#[allow(unused_imports)]
+pub use helpers::{
+    deterministic_irc_color, filter_url_query_params, hsl_to_color, mutate_json_content,
+    parse_hex_color, parse_id_list, rewrite_urls_in_text, snowflake_timestamp_ms,
+    transform_outside_code,
+};
+#[cfg(test)]
+#[allow(unused_imports)]
+pub use types::{clear_current_user_id_for_tests, THEME_TEST_LOCK};
+#[allow(unused_imports)]
+pub use types::{
+    current_user_id, set_current_user_id, HookCaps, PluginSpec, SelectChoice, SettingDef,
+    SettingKind, ALL_PLUGIN_TAGS,
+};

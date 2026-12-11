@@ -1,0 +1,186 @@
+#!/bin/sh
+# Phencord cross-platform installer for macOS (arm64 + Intel x86_64) and Linux (x86_64 + arm64).
+set -eu
+
+REPO="${PHENCORD_REPO:-lordsilvis/rimalcord}"
+case "$REPO" in
+  ""|*/*/*|/*|*/|*[!A-Za-z0-9._/-]*)
+    echo "Invalid PHENCORD_REPO: $REPO" >&2
+    exit 1
+    ;;
+  */*)
+    REPO_OWNER="${REPO%%/*}"
+    REPO_NAME="${REPO#*/}"
+    case "$REPO_OWNER" in ""|.|..) echo "Invalid PHENCORD_REPO: $REPO" >&2; exit 1 ;; esac
+    case "$REPO_NAME" in ""|.|..) echo "Invalid PHENCORD_REPO: $REPO" >&2; exit 1 ;; esac
+    ;;
+  *)
+    echo "Invalid PHENCORD_REPO: $REPO" >&2
+    exit 1
+    ;;
+esac
+
+OS="$(uname -s)"
+ARCH="$(uname -m)"
+
+case "$OS" in
+  Darwin) ASSET="Phencord-macos-universal.tar.gz" ;;
+  Linux)
+    case "$ARCH" in
+      x86_64|amd64) ASSET="phencord-linux-x86_64.tar.gz" ;;
+      aarch64|arm64) ASSET="phencord-linux-aarch64.tar.gz" ;;
+      *) echo "Unsupported Linux arch: $ARCH" >&2; exit 1 ;;
+    esac
+    ;;
+  *) echo "Unsupported OS: $OS (use install.ps1 on Windows)" >&2; exit 1 ;;
+esac
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+fetch_release_tags() {
+  curl --proto '=https' --tlsv1.2 -fsSL -H 'Accept: application/vnd.github+json' \
+    "https://api.github.com/repos/$REPO/releases?per_page=30" 2>/dev/null | \
+    grep -oE '"tag_name"[[:space:]]*:[[:space:]]*"[^"]+"' | \
+    sed -E 's/.*"([^"]+)"$/\1/' || true
+}
+
+find_beta_tag() {
+  fetch_release_tags | \
+    grep -E '^v[0-9]+\.[0-9]+\.[0-9]+' | \
+    grep -Ev -- '-nightly(\.|$)' | \
+    head -n 1 || true
+}
+
+find_nightly_tag() {
+  TAGS="$(fetch_release_tags)"
+  VER_TAG="$(printf '%s\n' "$TAGS" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+-nightly(\.|$)' | head -n 1 || true)"
+  if [ -n "$VER_TAG" ]; then
+    printf '%s\n' "$VER_TAG"
+  elif printf '%s\n' "$TAGS" | grep -Fxq 'nightly'; then
+    printf '%s\n' "nightly"
+  fi
+}
+
+REQUESTED_CHANNEL="${PHENCORD_CHANNEL:-}"
+CHANNEL="${REQUESTED_CHANNEL:-stable}"
+SUMS_DOWNLOADED=0
+
+case "$CHANNEL" in
+  stable)
+    BASE="https://github.com/$REPO/releases/latest/download"
+    if [ -z "$REQUESTED_CHANNEL" ]; then
+      if curl --proto '=https' --tlsv1.2 -fsSL "$BASE/checksums.sha256" -o "$TMP/checksums.sha256" 2>/dev/null; then
+        SUMS_DOWNLOADED=1
+      else
+        BETA_TAG="$(find_beta_tag)"
+        if [ -n "$BETA_TAG" ]; then
+          CHANNEL="beta ($BETA_TAG)"
+          BASE="https://github.com/$REPO/releases/download/$BETA_TAG"
+        else
+          NIGHTLY_TAG="$(find_nightly_tag)"
+          if [ -z "$NIGHTLY_TAG" ]; then
+            echo "No published release found in $REPO" >&2
+            exit 1
+          fi
+          CHANNEL="nightly ($NIGHTLY_TAG)"
+          BASE="https://github.com/$REPO/releases/download/$NIGHTLY_TAG"
+        fi
+        echo "No stable release published yet; falling back to $CHANNEL..."
+      fi
+    fi
+    ;;
+  nightly)
+    TAG="$(find_nightly_tag)"
+    if [ -z "$TAG" ]; then
+      echo "No published nightly release found in $REPO" >&2
+      exit 1
+    fi
+    CHANNEL="nightly ($TAG)"
+    BASE="https://github.com/$REPO/releases/download/$TAG"
+    ;;
+  beta)
+    TAG="$(find_beta_tag)"
+    if [ -z "$TAG" ]; then
+      echo "No published beta/stable SemVer release found in $REPO" >&2
+      exit 1
+    fi
+    BASE="https://github.com/$REPO/releases/download/$TAG"
+    ;;
+  *)
+    echo "Invalid PHENCORD_CHANNEL: $CHANNEL (expected stable, beta, or nightly)" >&2
+    exit 1
+    ;;
+esac
+
+echo "Downloading $ASSET ($CHANNEL) and checksums.sha256..."
+if [ "$SUMS_DOWNLOADED" -eq 0 ]; then
+  curl --proto '=https' --tlsv1.2 -fsSL "$BASE/checksums.sha256" -o "$TMP/checksums.sha256"
+fi
+curl --proto '=https' --tlsv1.2 -fsSL "$BASE/$ASSET" -o "$TMP/$ASSET"
+
+EXPECTED="$(awk -v asset="$ASSET" '{
+  name = $2
+  sub(/^\*/, "", name)
+  if (NF == 2 && name == asset && length($1) == 64 && $1 ~ /^[0-9a-fA-F]+$/) {
+    print tolower($1)
+    exit
+  }
+}' "$TMP/checksums.sha256")"
+if [ -z "$EXPECTED" ]; then
+  echo "Checksum for $ASSET not found in checksums.sha256" >&2
+  exit 1
+fi
+
+if command -v sha256sum >/dev/null 2>&1; then
+  ACTUAL="$(sha256sum "$TMP/$ASSET" | awk '{print tolower($1)}')"
+else
+  ACTUAL="$(shasum -a 256 "$TMP/$ASSET" | awk '{print tolower($1)}')"
+fi
+
+if [ "$EXPECTED" != "$ACTUAL" ]; then
+  echo "SHA-256 mismatch! Expected $EXPECTED, got $ACTUAL" >&2
+  exit 1
+fi
+
+EXTRACT="$TMP/extract"
+mkdir -p "$EXTRACT"
+tar -xzf "$TMP/$ASSET" -C "$EXTRACT"
+
+if [ "$OS" = "Darwin" ]; then
+  APP_DIR="/Applications"
+  [ -w "$APP_DIR" ] || APP_DIR="$HOME/Applications"
+  mkdir -p "$APP_DIR"
+
+  if [ -d "$EXTRACT/rimalcord Installer.app" ]; then
+    DEST="$APP_DIR/rimalcord Installer.app"
+    rm -rf "$DEST"
+    mv "$EXTRACT/rimalcord Installer.app" "$DEST"
+    xattr -cr "$DEST" 2>/dev/null || true
+    echo "Installed $DEST"
+    if [ "${PHENCORD_NO_OPEN:-0}" != "1" ]; then
+      echo "Opening rimalcord Installer..."
+      open "$DEST" || true
+    fi
+  elif [ -d "$EXTRACT/Phencord.app" ]; then
+    DEST="$APP_DIR/Phencord.app"
+    rm -rf "$DEST"
+    mv "$EXTRACT/Phencord.app" "$DEST"
+    xattr -cr "$DEST" 2>/dev/null || true
+    echo "Installed $DEST"
+  else
+    echo "Extracted archive does not contain rimalcord Installer.app" >&2
+    exit 1
+  fi
+else
+  if [ ! -f "$EXTRACT/phencord" ] || [ ! -f "$EXTRACT/libphencord.so" ]; then
+    echo "Extracted archive is missing phencord or libphencord.so" >&2
+    exit 1
+  fi
+  DEST="$HOME/.local/opt/phencord"
+  mkdir -p "$DEST"
+  cp "$EXTRACT/phencord" "$EXTRACT/libphencord.so" "$DEST/"
+  chmod +x "$DEST/phencord"
+  "$DEST/phencord" init
+  echo "Installed Phencord to $DEST"
+fi

@@ -1,31 +1,33 @@
 # rimalcord
 
-A Discord client mod for the normal Discord desktop app, from [rimals.wtf](https://rimals.wtf).
+Your own Vencord, for Discord Phoenix and classic Discord. Website: [rimals.wtf](https://rimals.wtf)
 
-rimalcord is based on [Vencord](https://github.com/Vendicated/Vencord) by Vendicated and the Vencord contributors and
-comes with the same plugins. Big thanks to them. Like Vencord, rimalcord is free software under the
-[GPL-3.0](./LICENSE): you can read, change and share the code.
+| Folder | What it is | For |
+|---|---|---|
+| `phoenix/` | rimalcord for the new Discord Phoenix app (mod + installer), own plugins in `phoenix/plugins/rimals` | Discord Phoenix |
+| `classic/` | rimalcord mod: Vencord + Equicord's extra plugins + our own (`src/rimalcordplugins`) | classic Discord (Phoenix off) |
+| `installer/` | installer for the classic mod | classic Discord |
 
-## Install
+This repo is private. GitHub Actions builds everything and puts it into this repo's releases.
+rimals.wtf reads those releases with a token and hands them out, so the installers and updaters
+only ever talk to rimals.wtf.
 
-1. Download the rimalcord installer from the [installer releases](https://rimals.wtf/download)
-   (`RimalcordInstaller.exe` on Windows, `RimalcordInstaller-linux` on Linux).
-2. Close Discord, open the installer, pick your Discord and click **Install**.
-3. Start Discord. rimalcord sits in the settings on the left.
+## Releasing
 
-If you had Vencord installed, uninstall it first with the Vencord installer.
+| What | How | Release |
+|---|---|---|
+| Phoenix | push a tag like `v1.0.2` | `v1.0.2` (latest) |
+| Classic mod | push to `main` with changes in `classic/` | `devbuild` |
+| Classic installer | push a tag like `installer-v1.0.1` | `installer` |
 
-rimalcord works with the classic Discord desktop app. Discord's new "Phoenix" app is not made of JavaScript, so no mod
-can hook into it: switch it off under Settings → Phoenix.
+## rimals.wtf
 
-## Build it yourself
+The site lives in the eywa.lol project (`app/rimalcord`). It needs `RIMALCORD_GITHUB_TOKEN` on Vercel:
+a fine-grained token with read access to this repo's Contents.
 
-```sh
-pnpm install --frozen-lockfile
-pnpm build --standalone
-```
+## Credits
 
-## Disclaimer
+- `classic/` and `installer/` are based on [Vencord](https://github.com/Vendicated/Vencord) and its [Installer](https://github.com/Vencord/Installer) (GPL-3.0). `classic/src/equicordplugins` comes from [Equicord](https://github.com/Equicord/Equicord) (GPL-3.0).
+- `phoenix/` is based on [Phencord](https://github.com/aerosstube/phencord) (MIT).
 
-Client mods are against Discord's terms of service. People rarely get banned for them, but you use rimalcord at your
-own risk. rimalcord is not made by, or connected to, Discord or the Vencord team.
+Client mods are against Discord's Terms of Service. Use at your own risk.
