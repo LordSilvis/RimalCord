@@ -210,8 +210,10 @@ impl PluginRuntime {
             })
             .map_err(|_| anyhow::anyhow!("QuickJS runtime thread exited"))?;
 
+        // rimalcord: on the first start of a new Discord build the loader is busy scanning Discord for ~10 s,
+        // so 3 s was too short and showed "Some hooks did not apply (runtime)" for nothing
         let statuses = reply_rx
-            .recv_timeout(Duration::from_secs(3))
+            .recv_timeout(Duration::from_secs(20))
             .map_err(|e| anyhow::anyhow!("QuickJS plugin reload timed out: {e}"))?;
         if let Ok(mut guard) = self.statuses.write() {
             *guard = statuses.clone();

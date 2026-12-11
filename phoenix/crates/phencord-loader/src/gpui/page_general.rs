@@ -5,10 +5,13 @@ use phencord_common::PhencordConfig;
 use super::actions::Action;
 use super::builder::Builder;
 use super::raw_div::RawDiv;
-use super::style::{BtnSize, BtnVariant};
+use super::style::{BtnSize, BtnVariant, CURSOR_POINTER};
+use crate::theme_hook::Hsla;
 
 pub(super) fn render_general_page(b: &Builder, mut root: RawDiv, cfg: &PhencordConfig) -> RawDiv {
     let ic = b.sym.icons.as_ref();
+    // 0. rimalcord: the Rimals card on top, like Vencord's thank-you card (blue, the R, a button)
+    root = b.push_div(root, rimals_card(b));
     // 1. Quick Actions (exact Vencord QuickAction.css: flat borderless buttons inside bordered card, NO Donate banner)
     let mut qa_sec = b.v_stack(8.0);
     qa_sec = b.push_div(qa_sec, b.section_heading("Quick Actions"));
@@ -431,4 +434,37 @@ pub(super) fn render_general_page(b: &Builder, mut root: RawDiv, cfg: &PhencordC
     }
 
     root
+}
+
+/// The Rimals card at the top of the rimalcord settings: blue like the old Rimals site, the R on the left,
+/// a thank-you line and a white button to rimals.wtf. Clicking anywhere on it opens the site.
+fn rimals_card(b: &Builder) -> RawDiv {
+    const RIMALS_BLUE: Hsla = [0.561, 1.0, 0.5, 1.0];
+    const WHITE: Hsla = [0.0, 0.0, 1.0, 1.0];
+    const WHITE_SOFT: Hsla = [0.0, 0.0, 1.0, 0.88];
+    let card = b.card(0.0, 14.0, 16.0, RIMALS_BLUE, RIMALS_BLUE);
+    let mut row = b.h_row(14.0, false, false);
+    if let Some(with_img) = b.push_img_url(row, "rc-rimals-r", "https://rimals.wtf/rimals/r.png", 56.0, 0.0) {
+        row = with_img;
+    } else {
+        row = b.h_row(14.0, false, false);
+    }
+    let mut text = b.v_stack(2.0);
+    text = b.push_div(text, b.text_line("RimalCord", 20.0, Some(800.0), WHITE));
+    text = b.push_div(
+        text,
+        b.text_line("Thanks for using RimalCord! Updates, themes and help are on rimals.wtf.", 14.0, None, WHITE_SOFT),
+    );
+    text = b.push_div(text, b.text_line("~ the Rimals team", 13.0, Some(700.0), WHITE));
+    row = b.push_div(row, text);
+    let btn = b.style_div(b.text_line("Open rimals.wtf", 14.0, Some(700.0), RIMALS_BLUE), |s| {
+        s.bg(WHITE);
+        s.padding(7.0, 14.0, 7.0, 14.0);
+        s.corner_radii(4.0, 4.0, 4.0, 4.0);
+        s.cursor(CURSOR_POINTER);
+    });
+    row = b.push_div(row, btn);
+    let card = b.push_div(card, row);
+    let card = b.style_div(card, |s| s.cursor(CURSOR_POINTER));
+    b.on_mouse_down_action(card, Action::OpenExternalUrl("https://rimals.wtf"))
 }
