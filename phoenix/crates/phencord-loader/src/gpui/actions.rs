@@ -47,6 +47,10 @@ pub(super) enum Action {
     ToggleSelect(u8),
     /// rimalcord: switch every plugin on or off at once
     SetAllPlugins(bool),
+    /// rimalcord: install any released version (Updater tab)
+    SelectInstallVersion,
+    InstallVersion,
+    ReloadVersions,
     /// rimalcord: our own drawn dropdown (Discord's Select shows "No items to show" on the official build)
     ToggleSelectId(String),
     PickSelect(Box<Action>, String),

@@ -289,6 +289,8 @@ pub(super) fn dispatch_action(action: Action, window: *mut c_void, app: *mut c_v
         Action::RelaunchDiscord => {
             relaunch_discord();
         }
+        Action::InstallVersion => super::versions::spawn_install_version(&paths),
+        Action::ReloadVersions => super::versions::reload_versions(),
         Action::SetAllPlugins(on) => {
             let mut count = 0usize;
             mutate_config_and_reload(|cfg| {

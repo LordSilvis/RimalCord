@@ -216,6 +216,12 @@ window.__phencordEvent = function(evt) {
     openModal({ title: 'Please Wait...', msg: evt.label, busy: true });
     return;
   }
+  if (evt.type === 'engine_state') {
+    engineInstalled = !!evt.installed;
+    const b = document.getElementById('engineBtn');
+    b.lastChild.textContent = engineInstalled ? 'Remove new engine' : 'New engine';
+    return;
+  }
   if (evt.type === 'snapshot') {
     snapshot = evt.data;
     // version, build and system, so you always see exactly which installer you have
@@ -225,6 +231,7 @@ window.__phencordEvent = function(evt) {
       selectedIdx = 0;
     }
     document.getElementById('phoenixBtn').style.display = mode === 'classic' ? 'none' : '';
+    document.getElementById('engineBtn').style.display = mode === 'classic' ? 'none' : '';
     renderList();
     autoPick();
     return;
@@ -354,6 +361,7 @@ function setMode(next) {
   document.getElementById('modeChip').textContent = classic ? 'Classic Discord' : 'Discord Phoenix';
   document.getElementById('cardTitle').textContent = classic ? 'Select a Discord Install' : 'Select a Discord Phoenix Install';
   document.getElementById('phoenixBtn').style.display = classic ? 'none' : '';
+  document.getElementById('engineBtn').style.display = classic ? 'none' : '';
   document.body.classList.toggle('classic', classic);
   if (classic) send({ action: 'classic_init' });
   renderList();
@@ -369,6 +377,24 @@ document.getElementById('purgeLink').addEventListener('click', () => {
 document.getElementById('tabPhoenix').addEventListener('click', () => { userPicked = true; setMode('phoenix'); });
 document.getElementById('tabClassic').addEventListener('click', () => { userPicked = true; setMode('classic'); });
 document.getElementById('phoenixBtn').addEventListener('click', () => send({ action: 'download_phoenix' }));
+// the new Phoenix engine (built on Sunbird): its own launcher, fetched from rimals.wtf
+let engineInstalled = false;
+document.getElementById('engineBtn').addEventListener('click', () => {
+  if (engineInstalled) {
+    openModal({
+      title: 'Remove the new engine?',
+      msg: 'This takes the new engine (beta) off this computer. Discord itself stays.',
+      kind: 'err',
+      confirm: { label: 'Yes, remove it', run: () => send({ action: 'engine_uninstall' }) },
+    });
+    return;
+  }
+  openModal({
+    title: 'Try the new engine?',
+    msg: 'The new engine (beta) is built on Sunbird: plugins can add buttons, badges and menus inside Discord Phoenix. It installs itself next to this one, and your normal Discord icon then starts Discord with RimalCord, no extra app. Best is to press Uninstall here first, so only one runs.',
+    confirm: { label: 'Install new engine', run: () => send({ action: 'engine_install' }) },
+  });
+});
 document.getElementById('sigscanLink').addEventListener('click', () => {
   const p = selectedPath();
   if (p) send({ action: 'scan', path: p });

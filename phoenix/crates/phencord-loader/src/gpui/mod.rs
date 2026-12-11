@@ -11,6 +11,7 @@ mod builder_inputs;
 #[forbid(unsafe_code)]
 mod cache;
 mod callbacks;
+mod versions;
 #[forbid(unsafe_code)]
 mod dispatch;
 #[forbid(unsafe_code)]

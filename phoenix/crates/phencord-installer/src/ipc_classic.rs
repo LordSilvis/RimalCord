@@ -15,6 +15,9 @@ pub(crate) enum ClassicCommand {
     ClassicInstall { path: String, flatpak: bool },
     ClassicUninstall { path: String },
     RemoveEverything,
+    /// rimalcord: the new Phoenix engine (Sunbird based)
+    EngineInstall,
+    EngineUninstall,
 }
 
 fn push(proxy: &EventLoopProxy<UiEvent>, payload: serde_json::Value) {
@@ -51,7 +54,10 @@ pub(crate) fn try_handle(raw: &str, proxy: &EventLoopProxy<UiEvent>) -> bool {
     std::thread::spawn(move || {
         let _guard = guard;
         match cmd {
-            ClassicCommand::ClassicInit => snapshot(&proxy),
+            ClassicCommand::ClassicInit => {
+                push(&proxy, serde_json::json!({ "type": "engine_state", "installed": actions::engine_installed() }));
+                snapshot(&proxy)
+            }
             ClassicCommand::ClassicInstall { path, flatpak } => {
                 push(
                     &proxy,
@@ -102,6 +108,25 @@ pub(crate) fn try_handle(raw: &str, proxy: &EventLoopProxy<UiEvent>) -> bool {
                     Err(e) => push(
                         &proxy,
                         serde_json::json!({ "type": "modal_error", "title": "Remove Failed", "message": format!("{e:#}") }),
+                    ),
+                }
+            }
+            ClassicCommand::EngineInstall | ClassicCommand::EngineUninstall => {
+                let install = matches!(cmd, ClassicCommand::EngineInstall);
+                push(
+                    &proxy,
+                    serde_json::json!({ "type": "busy", "label": if install { "Downloading the new engine from rimals.wtf..." } else { "Removing the new engine..." } }),
+                );
+                let res = if install { actions::install_engine() } else { actions::uninstall_engine() };
+                push(&proxy, serde_json::json!({ "type": "engine_state", "installed": actions::engine_installed() }));
+                match res {
+                    Ok(msg) => push(
+                        &proxy,
+                        serde_json::json!({ "type": "modal_success", "title": if install { "On its way!" } else { "Removed" }, "message": msg }),
+                    ),
+                    Err(e) => push(
+                        &proxy,
+                        serde_json::json!({ "type": "modal_error", "title": "New engine", "message": format!("{e:#}") }),
                     ),
                 }
             }

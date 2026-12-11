@@ -1,5 +1,7 @@
 mod download;
 mod semver;
+mod versions;
+pub use versions::{list_versions, release_for_version};
 #[cfg(test)]
 mod tests;
 mod web_fallback;

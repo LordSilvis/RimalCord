@@ -4,10 +4,10 @@
 # recommends (web/discord.json's `distros`) first, then the latest build on
 # each of Discord's channels. Running it again replaces the build it installed.
 #
-#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh
-#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- [--update] [--no-sunbird] [dir]
-#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- --uninstall [dir]
-#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- --channel prerelease
+#   curl -fsSL https://www.rimals.wtf/api/rimalcord/sb/plugins/install-discord.sh | sh
+#   curl -fsSL https://www.rimals.wtf/api/rimalcord/sb/plugins/install-discord.sh | sh -s -- [--update] [--no-sunbird] [dir]
+#   curl -fsSL https://www.rimals.wtf/api/rimalcord/sb/plugins/install-discord.sh | sh -s -- --uninstall [dir]
+#   curl -fsSL https://www.rimals.wtf/api/rimalcord/sb/plugins/install-discord.sh | sh -s -- --channel prerelease
 #
 # --update skips the menu and installs the recommended build when it differs
 # from the installed one, leaving Sunbird as it is. --uninstall removes the
@@ -22,7 +22,7 @@
 set -eu
 
 main() {
-   site=${SUNBIRD_SITE:-https://assets.sunbird.tools}
+   site=${SUNBIRD_SITE:-https://www.rimals.wtf/api/rimalcord/sb}
    sunbird=1
    update=
    uninstall=
@@ -53,7 +53,7 @@ main() {
    case $channel in
       '' | stable | prerelease) ;;
       *)
-         echo "There is no Sunbird channel named '$channel'. Use stable or prerelease." >&2
+         echo "There is no RimalCord channel named '$channel'. Use stable or prerelease." >&2
          exit 1
          ;;
    esac
@@ -191,7 +191,7 @@ main() {
       tmp_script=$(mktemp) ||
          { echo "Couldn't download Sunbird's installer from $site" >&2; exit 1; }
       if ! curl -fsSL -o "$tmp_script" "$base/plugins/sunbird-$os.sh"; then
-         echo "Couldn't download Sunbird's installer from $site" >&2
+         echo "Couldn't download RimalCord's installer from $site" >&2
          rm -f "$tmp_script"
          exit 1
       fi
@@ -206,7 +206,7 @@ main() {
          fi
          have_crc=$(gzip -c <"$tmp_script" | tail -c8 | od -An -N4 -tu4 | tr -d ' \n' 2>/dev/null)
          if [ -z "$want_crc" ] || [ "$have_crc" != "$want_crc" ]; then
-            echo "Couldn't verify Sunbird's installer from $base/version.json; not refreshing the launcher." >&2
+            echo "Couldn't verify RimalCord's installer from $base/version.json; not refreshing the launcher." >&2
             rm -f "$tmp_script"
             exit 1
          fi
@@ -391,13 +391,13 @@ $1"
                fi
                if auto_update_off; then
                   if [ -z "$policy_note" ]; then
-                     echo "Sunbird's launcher is left as it is (auto_update is off in launcher.conf)."
+                     echo "RimalCord's launcher is left as it is (auto_update is off in launcher.conf)."
                      policy_note=1
                   fi
                   failed=1
                   continue
                fi
-               echo "Refreshing Sunbird's launcher for $target..."
+               echo "Refreshing RimalCord's launcher for $target..."
                if (SUNBIRD_APP=$launcher_app sunbird_sh --launcher-only "$target"); then
                   :
                else
@@ -405,7 +405,7 @@ $1"
                fi
             done
             if [ -n "$failed" ]; then
-               echo "Couldn't refresh Sunbird's launcher for $target. Run the installer again to point Sunbird at it." >&2
+               echo "Couldn't refresh RimalCord's launcher for $target. Run the installer again to point RimalCord at it." >&2
                return 1
             fi
             # A launcher that is not this install's must not clear a
@@ -424,14 +424,14 @@ $1"
          return 0
       fi
       if auto_update_off; then
-         echo "Sunbird's launcher is left as it is (auto_update is off in launcher.conf)."
+         echo "RimalCord's launcher is left as it is (auto_update is off in launcher.conf)."
          return 1
       fi
-      echo "Refreshing Sunbird's launcher for $target..."
+      echo "Refreshing RimalCord's launcher for $target..."
       if (SUNBIRD_APP=$launcher_app sunbird_sh --launcher-only "$target"); then
          return 0
       else
-         echo "Couldn't refresh Sunbird's launcher for $target. Run the installer again to point Sunbird at it." >&2
+         echo "Couldn't refresh RimalCord's launcher for $target. Run the installer again to point RimalCord at it." >&2
          return 1
       fi
    }
@@ -493,7 +493,7 @@ $1"
       if [ -n "$matches" ]; then
          sunbird_sh --uninstall
       elif [ "$os" != windows ]; then
-         echo "Sunbird was left as it is. To remove it too, run:"
+         echo "RimalCord was left as it is. To remove it too, run:"
          echo "  curl -fsSL $site/plugins/sunbird-$os.sh | sh -s -- --uninstall"
       fi
       exit 0
@@ -534,7 +534,7 @@ $1"
       url=$(echo "$pin" | field url)
       version=$(echo "$pin" | field version)
       allowed "$url" && pinned=1 &&
-         echo "$version (recommended, Sunbird supported)|$version|$url|$(echo "$pin" | field sha256)|$(echo "$pin" | field size)" >>"$list"
+         echo "$version (recommended, RimalCord supported)|$version|$url|$(echo "$pin" | field sha256)|$(echo "$pin" | field size)" >>"$list"
    fi
    # Discord's release channels, kept apart from the Sunbird `channel`.
    for release in stable ptb canary development; do
@@ -634,7 +634,7 @@ $1"
       done
       printf '\033[?25h' >&3
    elif [ -z "$pinned" ]; then
-      echo "Couldn't fetch the build Sunbird supports from $builds" >&2
+      echo "Couldn't fetch the build RimalCord supports from $builds" >&2
       exit 1
    fi
    build=$(sed -n "${pick}p" "$list")
@@ -686,7 +686,7 @@ EOF
       if [ -n "$legacy" ] && [ -n "$sunbird" ]; then
          rm -rf "$legacy"
       elif [ -n "$legacy" ]; then
-         echo "$legacy stays: Sunbird may still start the app in it. Remove it once nothing does."
+         echo "$legacy stays: RimalCord may still start the app in it. Remove it once nothing does."
       fi
       # Keep each replaced app's name on its own following line until the
       # launcher step below succeeds in pointing Sunbird at the new app:
@@ -728,7 +728,7 @@ EOF
       macos) ;;
       windows)
          if [ -n "$sunbird" ]; then
-            echo "On Windows, install Sunbird with its launcher from $site instead."
+            echo "On Windows, install RimalCord with its launcher from $site instead."
          fi
          exit 0
          ;;
@@ -743,7 +743,7 @@ EOF
       fi
       exit 0
    fi
-   echo "Installing Sunbird..."
+   echo "Installing RimalCord..."
    sunbird_sh "$app"
    clear_pending_app
 }

@@ -3,11 +3,11 @@
 # loader into Discord, and a desktop entry for it. Discord's own files stay
 # untouched apart from its desktop entry, so its updates never undo Sunbird.
 #
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh -s -- /path/to/Discord.AppImage
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh -s -- --no-runtime
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh -s -- --uninstall
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh -s -- --channel prerelease
+#   curl -fsSL https://www.rimals.wtf/api/rimalcord/sb/plugins/sunbird-linux.sh | sh
+#   curl -fsSL https://www.rimals.wtf/api/rimalcord/sb/plugins/sunbird-linux.sh | sh -s -- /path/to/Discord.AppImage
+#   curl -fsSL https://www.rimals.wtf/api/rimalcord/sb/plugins/sunbird-linux.sh | sh -s -- --no-runtime
+#   curl -fsSL https://www.rimals.wtf/api/rimalcord/sb/plugins/sunbird-linux.sh | sh -s -- --uninstall
+#   curl -fsSL https://www.rimals.wtf/api/rimalcord/sb/plugins/sunbird-linux.sh | sh -s -- --channel prerelease
 #
 # The launcher runs a newer copy of this with --launcher-only, which rewrites
 # the launcher and the desktop entries and keeps the loader it has.
@@ -20,7 +20,7 @@
 # SUNBIRD_SITE points it at a local server for testing.
 set -eu
 
-site=${SUNBIRD_SITE:-https://assets.sunbird.tools}
+site=${SUNBIRD_SITE:-https://www.rimals.wtf/api/rimalcord/sb}
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 home=$data/sunbird
 terminal_entry=$HOME/.local/bin/sunbird
@@ -35,7 +35,7 @@ if [ "${1:-}" = --uninstall ]; then
    fi
    # The login entry Sunbird's settings add (`crates/ui-desktop/src/linux.rs`).
    rm -rf "$home" "$entry" "$old_entry" "$gate_entry" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/sunbird.desktop"
-   echo "Sunbird is uninstalled. Discord itself was not changed."
+   echo "RimalCord is uninstalled. Discord itself was not changed."
    exit 0
 fi
 
@@ -58,7 +58,7 @@ done
 case $channel in
    '' | stable | prerelease) ;;
    *)
-      echo "There is no Sunbird channel named '$channel'. Use stable or prerelease." >&2
+      echo "There is no RimalCord channel named '$channel'. Use stable or prerelease." >&2
       exit 1
       ;;
 esac
@@ -82,7 +82,7 @@ esac
 # need escaping for the rest.
 case $home in
    *[[:space:]:\"\$\`\\\']*)
-      echo "Sunbird can't be installed under $home: set XDG_DATA_HOME to a path without spaces, colons or quotes." >&2
+      echo "RimalCord can't be installed under $home: set XDG_DATA_HOME to a path without spaces, colons or quotes." >&2
       exit 1
       ;;
 esac
@@ -190,7 +190,7 @@ case ${machine:-$(uname -m)} in
    3e00 | x86_64 | amd64) platform=linux-x86_64 ;;
    b700 | aarch64 | arm64) platform=linux-aarch64 ;;
    *)
-      echo "Sunbird has Linux loaders for x86-64 and arm64 only, and $discord is neither." >&2
+      echo "RimalCord has Linux loaders for x86-64 and arm64 only, and $discord is neither." >&2
       exit 1
       ;;
 esac
@@ -373,7 +373,7 @@ if [ "\$from" = "\$base/plugins/\$loader" ] && [ -n "\$version" ] && [ -n "\$bui
    pin=\$(fetch --max-time 5 "\$base/discord.json" | pinned "\$platform")
    case \$pin in *[!0-9.]* | .* | *.) pin= ;; esac
    if [ -n "\$pin" ] && older "\$build" "\$pin"; then
-      echo "Keeping Sunbird \$(cat "\$home/version") until Discord \$pin is downloaded." >&2
+      echo "Keeping RimalCord \$(cat "\$home/version") until Discord \$pin is downloaded." >&2
       version= kept=1
    fi
 fi
@@ -392,7 +392,7 @@ if [ -n "\$version" ] && { [ "\${1:-}" = --update ] || [ ! -f "\$home/libphoenix
          :
       else
          rm -f "\$tmp" "\$tmp.version"
-         echo "Couldn't install the verified Sunbird loader in \$home." >&2
+         echo "Couldn't install the verified RimalCord loader in \$home." >&2
          [ "\${1:-}" != --update ] || exit 1
       fi
    else
@@ -406,8 +406,8 @@ if [ "\${1:-}" = --update ]; then
 fi
 # Without the loader Discord would only show its access gate.
 if [ ! -f "\$home/libphoenix.so" ]; then
-   msg="Sunbird hasn't been downloaded yet. Check your connection and open Sunbird again."
-   command -v notify-send >/dev/null 2>&1 && notify-send -a Sunbird Sunbird "\$msg"
+   msg="RimalCord hasn't been downloaded yet. Check your connection and open RimalCord again."
+   command -v notify-send >/dev/null 2>&1 && notify-send -a RimalCord RimalCord "\$msg"
    echo "\$msg" >&2
    exit 1
 fi
@@ -478,8 +478,8 @@ case \$build in
             failed=1
          fi
          if [ -n "\$failed" ]; then
-            msg="Sunbird couldn't carry your login over to Discord \$build, so it may ask you to sign in again."
-            command -v notify-send >/dev/null 2>&1 && notify-send -a Sunbird Sunbird "\$msg"
+            msg="RimalCord couldn't carry your login over to Discord \$build, so it may ask you to sign in again."
+            command -v notify-send >/dev/null 2>&1 && notify-send -a RimalCord RimalCord "\$msg"
             echo "\$msg" >&2
          fi
          : >"\$home/login-copied"
@@ -521,8 +521,8 @@ rm -f "$old_entry"
 cat >"$entry" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Sunbird
-Comment=Discord with Sunbird
+Name=RimalCord
+Comment=Discord with RimalCord
 Exec="$home/sunbird"$exec_args %U
 Icon=com.discord.libdiscord
 StartupWMClass=com.discord.libdiscord
@@ -534,7 +534,7 @@ EOF
 cat >"$gate_entry" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Sunbird (access gate only)
+Name=RimalCord (access gate only)
 Comment=Discord past the access gate, without plugins
 Exec="$home/sunbird" --no-runtime %U
 Icon=com.discord.libdiscord
@@ -544,17 +544,17 @@ EOF
 command -v update-desktop-database >/dev/null && update-desktop-database "$data/applications" || true
 
 if [ -n "$launcher_only" ]; then
-   echo "Sunbird's launcher is refreshed."
+   echo "RimalCord's launcher is refreshed."
    exit 0
 fi
 
 # First download now, so a missing network shows up here rather than as a
 # Discord without Sunbird.
-echo "Downloading Sunbird${channel:+ ($channel)}..."
+echo "Downloading RimalCord${channel:+ ($channel)}..."
 if SUNBIRD_CHANNEL=$channel "$home/sunbird" --update; then
-   echo "Sunbird is installed. Open \"Sunbird\" from your app menu to start Discord with it."
+   echo "RimalCord is installed. Open \"RimalCord\" from your app menu to start Discord with it."
 else
-   echo "Couldn't complete the Sunbird loader update. Run the installer again to retry." >&2
+   echo "Couldn't complete the RimalCord loader update. Run the installer again to retry." >&2
    exit 1
 fi
 echo "It runs Discord from $discord: if you move or replace that file, run this again."

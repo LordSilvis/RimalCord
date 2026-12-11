@@ -11,7 +11,8 @@ use std::sync::{OnceLock, RwLock};
 use serde::{Deserialize, Serialize};
 
 pub use github::{
-    check_latest_release, check_release, download_verified_release_asset, is_newer_semver,
+    check_latest_release, check_release, download_verified_release_asset, is_newer_semver, list_versions,
+    release_for_version,
     is_standalone_installer_asset, is_update_available, parse_checksums,
     validate_release_asset_name, verify_bytes_sha256, ReleaseInfo, UpdateChannel,
 };

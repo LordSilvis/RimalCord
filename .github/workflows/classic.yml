@@ -11,10 +11,14 @@ env:
     plugins_changed: false
 permissions:
     contents: write
+concurrency:
+    group: classic
+    cancel-in-progress: true
 
 jobs:
     Build:
         runs-on: ubuntu-latest
+        timeout-minutes: 20
         defaults:
             run:
                 working-directory: classic

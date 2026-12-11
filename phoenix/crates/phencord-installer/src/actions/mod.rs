@@ -5,6 +5,8 @@ mod official;
 mod ops;
 mod payload;
 mod purge;
+mod engine;
+pub use engine::{engine_installed, install_engine, uninstall_engine};
 mod target;
 #[cfg(test)]
 mod tests;

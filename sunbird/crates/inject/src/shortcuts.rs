@@ -185,6 +185,7 @@ fn new_link() -> misstep::Result<(Com, Com)> {
    Ok((link, Com(raw)))
 }
 
+#[allow(dead_code, reason = "RimalCord adds no shortcuts of its own")]
 fn create(
    shortcut: &Path,
    target: &Path,
@@ -244,11 +245,11 @@ pub fn sync(app: &Path, launcher: &Path, remove: bool) -> misstep::Result<()> {
       }
       return Ok(());
    }
-   init_com()?;
-   for (lnk, args, description) in &links {
-      if !lnk.exists() {
-         create(lnk, launcher, args, description, &icon)?;
-      }
+   // RimalCord adds no shortcuts of its own: Discord's own ones are pointed at
+   // the launcher by `route`. Ones an older build made are taken away again.
+   let _ = (launcher, &icon);
+   for (lnk, ..) in &links {
+      let _ = fs::remove_file(lnk);
    }
    Ok(())
 }

@@ -259,6 +259,11 @@ pub(super) fn apply_select(action: Action, val: &str) {
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner) = next;
             }
+            Action::SelectInstallVersion => {
+                *super::versions::PICKED
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner) = Some(val.to_owned());
+            }
             Action::SelectPluginTag => {
                 *PLUGIN_TAG_FILTER
                     .lock()

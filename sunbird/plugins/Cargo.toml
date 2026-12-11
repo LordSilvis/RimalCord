@@ -45,6 +45,7 @@ members  = [
   "quick-delete",
   "read-all",
   "reverse-image-search",
+  "rimals",
   "scroll-speed-fix",
   "send-and-forget",
   "send-timestamps",

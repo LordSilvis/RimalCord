@@ -160,5 +160,61 @@ pub(super) fn render_updater_page(b: &Builder, mut root: RawDiv, cfg: &PhencordC
     upd_sec = b.push_div(upd_sec, btn_row);
     root = b.push_div(root, upd_sec);
 
+    root = b.push_div(root, b.divider());
+    root = b.push_div(root, other_versions(b));
     root
+}
+
+/// rimalcord: pick any released version and install it, newer or older (like Vencord's update list)
+fn other_versions(b: &Builder) -> RawDiv {
+    use super::versions::{ensure_versions_loaded, PICKED, VERSIONS};
+    ensure_versions_loaded();
+    let mut sec = b.v_stack(8.0);
+    sec = b.push_div(sec, b.section_heading("Other Versions"));
+    sec = b.push_div(
+        sec,
+        b.body_text("Install any RimalCord version, newer or older. The installer for that version opens, press Install there and restart Discord."),
+    );
+    let list = VERSIONS.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    match list {
+        None => sec = b.push_div(sec, b.muted_text("Loading versions from rimals.wtf...")),
+        Some(Err(e)) => sec = b.push_div(sec, b.muted_text(&format!("Couldn't load the versions: {e}"))),
+        Some(Ok(tags)) if tags.is_empty() => sec = b.push_div(sec, b.muted_text("No versions on rimals.wtf yet.")),
+        Some(Ok(tags)) => {
+            let picked = PICKED.lock().unwrap_or_else(PoisonError::into_inner).clone();
+            let current = format!("v{CURRENT_VERSION}");
+            let opts: Vec<(String, String)> = tags
+                .iter()
+                .map(|t| {
+                    let label = if *t == current { format!("{t} (this one)") } else { t.clone() };
+                    (t.clone(), label)
+                })
+                .collect();
+            if let Some(sel) = b.native_select(
+                "pc-upd-version",
+                "Pick a version",
+                picked.as_deref().unwrap_or(""),
+                &opts,
+                Action::SelectInstallVersion,
+            ) {
+                sec = b.push_div(sec, sel);
+            }
+            let mut row = b.h_row(10.0, false, true);
+            let label = match picked.as_deref() {
+                Some(t) if t == current => "Reinstall this version".to_owned(),
+                Some(t) => format!("Install {t}"),
+                None => "Install".to_owned(),
+            };
+            row = b.push_button(
+                row,
+                b.button("pc-upd-version-go", &label, BtnVariant::Primary, BtnSize::Md, Action::InstallVersion),
+            );
+            row = b.push_button(
+                row,
+                b.button("pc-upd-version-reload", "Refresh list", BtnVariant::Secondary, BtnSize::Md, Action::ReloadVersions),
+            );
+            sec = b.push_div(sec, row);
+        }
+    }
+    sec
 }

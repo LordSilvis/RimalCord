@@ -5,17 +5,56 @@ name: RimalCord for Phoenix (Sunbird engine)
 # as a prerelease (so it never becomes "latest" for the Phencord-based builds).
 # rimals.wtf/api/rimalcord/sb/ serves the newest `sb-v*` release to the launcher.
 
+# Saving GitHub minutes: builds on pushes to main that touch sunbird/, and only when the
+# number in sunbird/RIMALCORD_VERSION has no `sb-v<number>` release yet (bump it = new build,
+# no tags needed). Building on main lets the next build reuse the Rust caches, and the
+# nightly is pinned so the caches don't expire every day.
 on:
   push:
-    tags: ["sb-v*"]
+    branches: [main]
+    paths:
+      - sunbird/**
+      - .github/workflows/sunbird.yml
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: sunbird-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NIGHTLY: nightly-2026-12-09
+
 jobs:
+  meta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      skip: ${{ steps.v.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: sunbird/RIMALCORD_VERSION
+      - id: v
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="sb-v$(tr -dc '0-9' < sunbird/RIMALCORD_VERSION)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_EVENT_NAME}" != workflow_dispatch ] && gh release view "$tag" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "$tag is already released, bump sunbird/RIMALCORD_VERSION for a new one"
+          fi
+
   windows:
+    needs: [meta]
+    if: needs.meta.outputs.skip != 'true'
     runs-on: windows-latest
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -23,12 +62,10 @@ jobs:
     continue-on-error: ${{ matrix.arch == 'aarch64' }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - name: Rust nightly (Sunbird uses the newest Rust)
         shell: bash
         run: |
-          rustup toolchain install nightly --profile minimal --target ${{ matrix.arch }}-pc-windows-msvc
+          rustup toolchain install "$NIGHTLY" --profile minimal --target ${{ matrix.arch }}-pc-windows-msvc
       - name: clang-cl on PATH (ShadowHook needs it)
         shell: bash
         run: echo "C:\\Program Files\\LLVM\\bin" >> "$GITHUB_PATH"
@@ -41,7 +78,7 @@ jobs:
         shell: bash
         env:
           RUSTFLAGS: -C target-feature=+crt-static
-        run: cargo +nightly build --release -p phoenix-loader -p phoenix-inject --target ${{ matrix.arch }}-pc-windows-msvc
+        run: cargo +"$NIGHTLY" build --release -p phoenix-loader -p phoenix-inject --target ${{ matrix.arch }}-pc-windows-msvc
       - name: Collect
         shell: bash
         run: |
@@ -56,13 +93,90 @@ jobs:
           name: sb-windows-${{ matrix.arch }}
           path: out/*
 
+  linux:
+    needs: [meta]
+    if: needs.meta.outputs.skip != 'true'
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.arch == 'aarch64' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust nightly and clang (ShadowHook needs it)
+        run: |
+          rustup toolchain install "$NIGHTLY" --profile minimal
+          sudo apt-get update -qq && sudo apt-get install -y -qq clang
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sunbird
+          key: linux-${{ matrix.arch }}
+      - name: Build loader
+        working-directory: sunbird
+        run: cargo +"$NIGHTLY" build --release -p phoenix-loader
+      - name: Collect
+        run: |
+          mkdir -p out
+          cp sunbird/target/release/libphoenix.so "out/libphoenix-linux-${{ matrix.arch }}.so"
+          if [ "${{ matrix.arch }}" = x86_64 ]; then
+            cp sunbird/scripts/sunbird-linux.sh sunbird/scripts/install-discord.sh out/
+          fi
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sb-linux-${{ matrix.arch }}
+          path: out/*
+
+  plugins:
+    # RimalCord's own plugins for the new engine (sunbird/plugins/rimals), packed like Sunbird's.
+    needs: [meta]
+    if: needs.meta.outputs.skip != 'true'
+    timeout-minutes: 40
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust nightly with wasm32 and rust-src
+        # plugin-pack builds the plugins with the default toolchain, so the pinned nightly becomes it
+        run: |
+          rustup toolchain install "$NIGHTLY" --profile minimal --component rust-src --target wasm32-unknown-unknown
+          rustup default "$NIGHTLY"
+      - name: binaryen (wasm-opt)
+        run: |
+          curl -fsSL https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz | tar xz
+          echo "$PWD/binaryen-version_123/bin" >> "$GITHUB_PATH"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sunbird
+          key: plugins
+      - name: Pack
+        working-directory: sunbird
+        env:
+          RUSTUP_TOOLCHAIN: ${{ env.NIGHTLY }}
+        run: |
+          cargo build --release -p plugin-pack
+          mkdir -p ../out
+          ./target/release/plugin-pack plugins/rimals --out ../out | tee ../out/rimals-packed.jsonl
+          ls -la ../out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sb-plugins
+          path: out/*
+
   publish:
-    needs: windows
+    needs: [meta, windows, linux, plugins]
+    if: ${{ !cancelled() && needs.meta.outputs.skip != 'true' && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: sb-windows-*
+          pattern: sb-*
           path: out
           merge-multiple: true
       - name: sb-version.json (loader version and CRC-32s for the launcher)
@@ -77,9 +191,21 @@ jobs:
           loader = m.group(1).decode() if m else "0"
           data = {
               "loader": loader,
-              "loader_crcs": {n: crc(n) for n in names if n.startswith("phoenix-windows-")},
-              "launcher_crcs": {n: crc(n) for n in names if n.startswith("sunbird-windows-")},
+              "loader_crcs": {n: crc(n) for n in names if n.startswith("phoenix-windows-") or n.startswith("libphoenix-linux-")},
+              "launcher_crcs": {n: crc(n) for n in names if n.startswith("sunbird-windows-") or n == "sunbird-linux.sh"},
+              "wasm_plugins": {n[:-5]: crc(n) for n in names if n.endswith(".wasm")},
           }
+          # catalog entries for our own plugins, merged into Sunbird's index.json by rimals.wtf
+          listed = []
+          if "rimals-packed.jsonl" in names:
+              for line in open(os.path.join(out, "rimals-packed.jsonl")):
+                  line = line.strip()
+                  if not line.startswith("{"):
+                      continue
+                  p = json.loads(line)
+                  m = p.get("manifest", {})
+                  listed.append({"name": p["name"], "description": m.get("description", ""), "format": "wasm"})
+          json.dump(listed, open(os.path.join(out, "sb-index.json"), "w"), indent=2)
           json.dump(data, open(os.path.join(out, "sb-version.json"), "w"), indent=2)
           print(json.dumps(data, indent=2))
           EOF
@@ -88,9 +214,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then tag="sb-manual-${GITHUB_RUN_NUMBER}"; fi
+          tag="${{ needs.meta.outputs.tag }}"
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --target "${GITHUB_SHA}" \
             --title "RimalCord for Phoenix (Sunbird engine) ${tag#sb-}" \
-            --notes "RimalCord's Phoenix runtime on the Sunbird engine. Start RimalCord-Phoenix-windows-x86_64.exe once; it installs itself and adds Start Menu shortcuts."
+            --notes "RimalCord's Phoenix runtime on the Sunbird engine. Start RimalCord-Phoenix-windows-x86_64.exe once; it installs itself and your normal Discord shortcut starts Discord with RimalCord. No extra shortcuts."
           gh release upload "$tag" out/* --clobber
