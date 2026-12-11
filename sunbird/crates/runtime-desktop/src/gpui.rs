@@ -638,7 +638,12 @@ unsafe fn switch_callback(
             // Redrawn either way, so a held-back switch shows off again.
             crate::settings::refresh();
          },
-         Action::TogglePlugin(name) => phoenix_runtime::set_enabled(&name, on),
+         // rimalcord: like Vencord, leaving the settings after a plugin change offers a restart, so every
+         // plugin is surely loaded with it (most take effect right away anyway)
+         Action::TogglePlugin(name) => {
+            phoenix_runtime::set_enabled(&name, on);
+            phoenix_runtime::request_restart(&name);
+         },
          Action::ToggleTheme(file) => themes::toggle(file, on),
          _ => {},
       }
@@ -794,7 +799,13 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
          Action::OpenThemesFolder => themes::open_folder(),
          Action::OpenPluginsFolder => plugins::open_folder(),
          Action::InstallCatalog(name) => {
-            std::thread::spawn(move || announce_install(&name, update::install_listed(&name)));
+            std::thread::spawn(move || {
+               let installed = update::install_listed(&name);
+               if installed.is_ok() {
+                  phoenix_runtime::request_restart(&name);
+               }
+               announce_install(&name, installed);
+            });
          },
          Action::InstallFromRepo(repo, name) => {
             std::thread::spawn(move || install_from_repo(&repo, &name));

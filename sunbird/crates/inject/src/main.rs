@@ -1082,9 +1082,9 @@ mod windows {
             format!("RimalCord couldn't install itself into {}.", home.display())
          })?;
       }
-      // rimalcord adds no shortcuts of its own: this takes away the ones an
-      // older build made, on every start (a self-update replaces the launcher
-      // in place, so it never counts as a fresh copy).
+      // On every start (a self-update replaces the launcher in place, so it
+      // never counts as a fresh copy): the "RimalCord" Start Menu entry is
+      // there, the "access gate only" one isn't.
       let _ = crate::shortcuts::sync(app, &launcher, false);
       // Discord's own shortcuts start it at the access gate while this fails.
       // Routed shortcuts start the saved install, so only its are routed.

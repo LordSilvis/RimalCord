@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Sunbird DevTools</title>
+<title>RimalCord DevTools</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23f59e0b'/><circle cx='16' cy='16' r='5' fill='%23fff3b0'/></svg>" />
 <style>
   :root {
@@ -353,11 +353,135 @@
     .c-ms { width: 90px; }
     .took .bar { display: none; }
   }
+
+  /* rimalcord: the DevTools in the Rimals look, the old (2016) roblox site: a blue bar on top, a light grey page,
+     white panels with a soft shadow, bold sans text, green and blue buttons, and a bit of tape and handwriting */
+  :root {
+    --bg: #f2f2f2;
+    --panel: #ffffff;
+    --raised: #ffffff;
+    --bar: #00a2ff;
+    --line: #e3e3e3;
+    --line-strong: #b8b8b8;
+    --hover: #e8f4fd;
+    --select: #d4efff;
+    --text: #191919;
+    --soft: #393b3d;
+    --muted: #757575;
+    --faint: #9a9a9a;
+    --accent: #00a2ff;
+    --accent-soft: #00a2ff22;
+    --blue: #0074bd;
+    --green: #02a24d;
+    --amber: #b07a00;
+    --orange: #c46b2b;
+    --red: #e2231a;
+    --violet: #8a3fc4;
+    --sans: "Source Sans Pro", "Source Sans 3", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  body { font-size: 14px; }
+  ::-webkit-scrollbar-thumb { background: #c4c4c4; border-color: var(--bg); }
+  header { height: 50px; border-bottom: 0; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); position: relative; z-index: 2; }
+  header .brand { display: flex; align-items: center; gap: 8px; color: #fff; font-weight: 800; font-size: 17px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.18); }
+  header .brand img { height: 30px; width: auto; transform: rotate(-6deg); filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.2)); }
+  header .brand .tape {
+    font: 15px/1 "Mansalva", "Comic Sans MS", cursive; font-weight: 400; color: #3a3320; text-shadow: none;
+    background: rgba(255, 236, 170, 0.95); padding: 3px 8px 1px; transform: rotate(-3deg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); clip-path: polygon(2% 0, 98% 5%, 100% 50%, 97% 100%, 3% 95%, 0 50%);
+  }
+  header .status { color: rgba(255, 255, 255, 0.85); }
+  header .status.off { color: #fff; background: var(--red); padding: 1px 8px; border-radius: 3px; font-weight: 700; }
+  header .levels { background: rgba(0, 0, 0, 0.12); border-color: transparent; border-radius: 3px; }
+  header .levels button { color: #fff; font-weight: 700; border-radius: 2px; }
+  header .levels button[aria-pressed="true"] { background: #fff; color: #00a2ff; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15); }
+  header label.follow { color: #fff; font-weight: 600; }
+  header label.follow input { accent-color: #02b757; }
+  header input[type="search"] { background: #fff; border-color: transparent; border-radius: 3px; color: #191919; }
+  header input[type="search"]::placeholder { color: #b8b8b8; }
+  button { border-radius: 3px; font-weight: 700; }
+  header button { background: #02b757; border-color: #02b757; color: #fff; }
+  header button:hover { background: #3fc679; border-color: #3fc679; color: #fff; }
+  header button.ghost { background: transparent; border-color: rgba(255, 255, 255, 0.6); color: #fff; }
+  header button.ghost:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+  #console { background: #fff; margin: 10px; border-radius: 3px; box-shadow: 0 1px 4px rgba(25, 25, 25, 0.3); }
+  .row { border-bottom: 1px solid #f2f2f2; }
+  .row .chip { background: #e8f4fd; color: #0074bd; font-weight: 700; }
+  header .brand, header .status { white-space: nowrap; }
+  .row.warn { background: #fff8e6; color: #7a5200; }
+  .row.error { background: #fdecea; color: #a01812; }
+  footer { background: #fff; border-top: 1px solid #d8d8d8; }
+  footer textarea, footer input { color: #191919 !important; }
+  footer small { color: var(--muted); }
+  kbd { background: #f2f2f2; color: #393b3d; }
+  /* more of the old site: the black alert strip, a Studio-style "Output" title, tape, stickers and handwriting */
+  .rc-alert { background: #191919; color: #fff; text-align: center; font-size: 13px; font-weight: 600; padding: 6px 12px; }
+  .rc-alert b { color: #ffb000; }
+  .rc-mega { display: inline-block; transform: rotate(-12deg); }
+  .rc-pane {
+    position: relative; margin: 12px 10px 0; padding: 6px 12px; background: linear-gradient(#fafafa, #e9e9e9);
+    border: 1px solid #c8c8c8; border-bottom: 0; border-radius: 3px 3px 0 0; font-weight: 700; font-size: 14px; color: #191919;
+  }
+  .rc-pane-icon { color: #00a2ff; margin-right: 4px; }
+  .rc-pane-note { margin-left: 8px; font: 17px/1 "Mansalva", "Comic Sans MS", cursive; font-weight: 400; color: #00a2ff; display: inline-block; transform: rotate(-2deg); }
+  .rc-pane::before, .rc-pane::after {
+    content: ""; position: absolute; top: -9px; width: 64px; height: 18px; background: rgba(255, 236, 170, 0.9);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 4% 96%, 0 55%);
+  }
+  .rc-pane::before { left: -10px; transform: rotate(-24deg); }
+  .rc-pane::after { right: 18px; transform: rotate(5deg); }
+  #console { margin: 0 10px 10px; border: 1px solid #c8c8c8; border-radius: 0 0 3px 3px; box-shadow: 0 2px 6px rgba(25, 25, 25, 0.18); }
+  #console:empty::before {
+    content: "nothing here yet... go break something!"; display: block; padding: 40px 20px; text-align: center;
+    font: 24px/1.2 "Mansalva", "Comic Sans MS", cursive; color: #b8b8b8; transform: rotate(-2deg);
+  }
+  .row .lvl { font-weight: 800; }
+  .row.info .lvl { color: #00a2ff; }
+  .rc-sticker {
+    position: fixed; right: 18px; bottom: 58px; z-index: 5; pointer-events: none; padding: 2px 10px;
+    font: 16px/1.3 "Mansalva", "Comic Sans MS", cursive; color: #fff; background: #e2231a; border: 3px solid #fff;
+    border-radius: 4px; transform: rotate(-6deg); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+  }
+  footer span { color: #02b757; }
+  /* the log lines: like an old roblox forum list. striped rows, the level as a little tag with an icon (blue info,
+     orange warning, red error), the plugin as a blue "By ..." link, the time in grey, and a hand-written "oops!" on errors */
+  #console { font: 13px/1.55 var(--mono); padding: 0; background: #fff; }
+  .row { grid-template-columns: 74px 78px 1fr; align-items: start; padding: 7px 14px 7px 11px; border-left-width: 4px; border-bottom: 1px solid #ececec; position: relative; }
+  .row:nth-child(even) { background: #fafafa; }
+  .row:hover { background: #e8f4fd !important; }
+  .row .time { font: 600 12px/22px var(--sans); color: #9a9a9a; }
+  .row .lvl {
+    justify-self: start; display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; border-radius: 3px;
+    font: 800 11px/20px var(--sans); letter-spacing: 0.04em; color: #fff !important; background: #b8b8b8;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+  }
+  .row.info .lvl { background: #00a2ff; }
+  .row.info .lvl::before { content: "i"; font: italic 800 11px/1 Georgia, serif; }
+  .row.warn .lvl { background: #f68802; }
+  .row.warn .lvl::before { content: "!"; font-weight: 900; }
+  .row.error .lvl { background: #e2231a; transform: rotate(-3deg); }
+  .row.error .lvl::before { content: "✖"; font-size: 10px; }
+  .row.debug .lvl, .row.trace .lvl { background: #b8b8b8; }
+  .row.input .lvl, .row.result .lvl { background: #02b757; padding: 0 9px; font-size: 14px; }
+  .row.warn { border-left-color: #f68802; background: #fff6ea; color: #8a4b00; }
+  .row.error { border-left-color: #e2231a; background: #fdecea; color: #a01812; }
+  .row.error::after {
+    content: "oops!"; position: absolute; right: 12px; top: 4px; pointer-events: none;
+    font: 18px/1 "Mansalva", "Comic Sans MS", cursive; color: #e2231a; transform: rotate(-8deg);
+  }
+  .row.input { border-left-color: #02b757; background: #eafaf1; color: #191919; }
+  .row.result { color: #393b3d; }
+  .row.result.failed { color: #a01812; border-left-color: #e2231a; background: #fdecea; }
+  .row .chip {
+    margin-right: 10px; padding: 0; border-radius: 0; box-shadow: none; background: none;
+    font: 700 13px/22px var(--sans); color: #00a2ff;
+  }
+  .row .chip::before { content: "By "; font-weight: 400; color: #9a9a9a; }
+  .row .chip::after { content: " ›"; color: #b8b8b8; }
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">Sunbird DevTools</div>
+  <div class="brand"><img src="https://www.rimals.wtf/api/rimalcord/r.png" alt="" onerror="this.remove()" />RimalCord DevTools <span class="tape">by rimals</span></div>
   <div class="levels" id="tabs" role="group" aria-label="Panels">
     <button data-tab="console" aria-pressed="true">Console</button>
     <button data-tab="network" aria-pressed="false">Network</button>
@@ -383,7 +507,10 @@
     <button id="net-clear" class="ghost" title="Clear the list">Clear</button>
   </div>
 </header>
+<div class="rc-alert"><span class="rc-mega">📢</span> RimalCord DevTools: what RimalCord and its plugins are doing right now. <b>Never paste code from strangers in here!</b></div>
+<div class="rc-pane" data-for="console"><span class="rc-pane-icon">▤</span> Output <span class="rc-pane-note">~ everything rimalcord says</span></div>
 <div id="console" data-for="console" role="log" aria-live="polite"></div>
+<div class="rc-sticker" aria-hidden="true">made w/ ♥ by rimals</div>
 <main id="network" class="hidden" data-for="network">
   <div id="requests">
     <table>
