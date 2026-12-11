@@ -35,7 +35,7 @@ jobs:
       tag: ${{ steps.v.outputs.tag }}
       skip: ${{ steps.v.outputs.skip }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - id: v
         shell: bash
         env:
@@ -68,7 +68,7 @@ jobs:
         arch: [x86_64, aarch64]
     continue-on-error: ${{ matrix.arch == 'aarch64' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Rust nightly (Sunbird uses the newest Rust)
         shell: bash
         run: |
@@ -95,7 +95,7 @@ jobs:
           cp "$d/phoenix-inject.exe" "out/sunbird-windows-${{ matrix.arch }}.exe"
           cp "$d/phoenix-inject.exe" "out/RimalCord-Phoenix-windows-${{ matrix.arch }}.exe"
           ls -la out
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: sb-windows-${{ matrix.arch }}
           path: out/*
@@ -115,7 +115,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.arch == 'aarch64' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Rust nightly and clang (ShadowHook needs it)
         run: |
           rustup toolchain install "$NIGHTLY" --profile minimal
@@ -135,7 +135,7 @@ jobs:
             cp sunbird/scripts/sunbird-linux.sh sunbird/scripts/install-discord.sh out/
           fi
           ls -la out
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: sb-linux-${{ matrix.arch }}
           path: out/*
@@ -148,7 +148,7 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Rust nightly with wasm32 and rust-src
         # plugin-pack builds the plugins with the default toolchain, so the pinned nightly becomes it
         run: |
@@ -171,7 +171,7 @@ jobs:
           mkdir -p ../out
           ./target/release/plugin-pack plugins/rimals --out ../out | tee ../out/rimals-packed.jsonl
           ls -la ../out
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: sb-plugins
           path: out/*
@@ -181,7 +181,7 @@ jobs:
     if: ${{ !cancelled() && needs.meta.outputs.skip != 'true' && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           pattern: sb-*
           path: out
@@ -225,4 +225,8 @@ jobs:
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --target "${GITHUB_SHA}" \
             --title "RimalCord for Phoenix (Sunbird engine) ${tag#sb-}" \
             --notes "RimalCord's Phoenix runtime on the Sunbird engine. Start RimalCord-Phoenix-windows-x86_64.exe once; it installs itself and your normal Discord shortcut starts Discord with RimalCord. No extra shortcuts."
-          gh release upload "$tag" out/* --clobber
+          # the files first, the two lists last: rimals.wtf only serves a release once sb-version.json is there,
+          # so a half-uploaded release is never handed out
+          find out -maxdepth 1 -type f ! -name sb-version.json ! -name sb-index.json -print0 | xargs -0 gh release upload "$tag" --clobber
+          if [ -f out/sb-index.json ]; then gh release upload "$tag" out/sb-index.json --clobber; fi
+          gh release upload "$tag" out/sb-version.json --clobber

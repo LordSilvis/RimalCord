@@ -219,7 +219,7 @@ window.__phencordEvent = function(evt) {
   if (evt.type === 'engine_state') {
     engineInstalled = !!evt.installed;
     const b = document.getElementById('engineBtn');
-    b.lastChild.textContent = engineInstalled ? 'Remove new engine' : 'New engine';
+    paintEngine();
     return;
   }
   if (evt.type === 'snapshot') {
@@ -231,7 +231,7 @@ window.__phencordEvent = function(evt) {
       selectedIdx = 0;
     }
     document.getElementById('phoenixBtn').style.display = mode === 'classic' ? 'none' : '';
-    document.getElementById('engineBtn').style.display = mode === 'classic' ? 'none' : '';
+    paintEngine();
     renderList();
     autoPick();
     return;
@@ -336,8 +336,11 @@ function classicInstall() {
 }
 
 document.getElementById('refreshBtn').addEventListener('click', () => send({ action: mode === 'classic' ? 'classic_init' : 'init' }));
+// on Windows the new engine (built on Sunbird) is the main RimalCord for Phoenix now; the old one stays one click away
+const newMain = () => mode !== 'classic' && snapshot && snapshot.os === 'windows';
 document.getElementById('installBtn').addEventListener('click', () => {
   if (mode === 'classic') return classicInstall();
+  if (newMain()) return send({ action: 'engine_install' });
   const p = selectedPath();
   if (p) send({ action: 'install', path: p, repair: false });
 });
@@ -347,6 +350,7 @@ document.getElementById('repairBtn').addEventListener('click', () => {
   if (p) send({ action: 'install', path: p, repair: true });
 });
 document.getElementById('uninstallBtn').addEventListener('click', () => {
+  if (newMain() && engineInstalled) return send({ action: 'engine_uninstall' });
   const p = selectedPath();
   if (!p) return;
   send(mode === 'classic' ? { action: 'classic_uninstall', path: p } : { action: 'uninstall', path: p });
@@ -361,7 +365,11 @@ function setMode(next) {
   document.getElementById('modeChip').textContent = classic ? 'Classic Discord' : 'Discord Phoenix';
   document.getElementById('cardTitle').textContent = classic ? 'Select a Discord Install' : 'Select a Discord Phoenix Install';
   document.getElementById('phoenixBtn').style.display = classic ? 'none' : '';
-  document.getElementById('engineBtn').style.display = classic ? 'none' : '';
+  paintEngine();
+  if (classic) {
+    document.getElementById('repairBtn').style.display = '';
+    document.getElementById('installBtn').lastChild.textContent = 'Install';
+  }
   document.body.classList.toggle('classic', classic);
   if (classic) send({ action: 'classic_init' });
   renderList();
@@ -380,21 +388,23 @@ document.getElementById('phoenixBtn').addEventListener('click', () => send({ act
 // the new Phoenix engine (built on Sunbird): its own launcher, fetched from rimals.wtf
 let engineInstalled = false;
 document.getElementById('engineBtn').addEventListener('click', () => {
-  if (engineInstalled) {
-    openModal({
-      title: 'Remove the new engine?',
-      msg: 'This takes the new engine (beta) off this computer. Discord itself stays.',
-      kind: 'err',
-      confirm: { label: 'Yes, remove it', run: () => send({ action: 'engine_uninstall' }) },
-    });
-    return;
-  }
+  const p = selectedPath();
   openModal({
-    title: 'Try the new engine?',
-    msg: 'The new engine (beta) is built on Sunbird: plugins can add buttons, badges and menus inside Discord Phoenix. It installs itself next to this one, and your normal Discord icon then starts Discord with RimalCord, no extra app. Best is to press Uninstall here first, so only one runs.',
-    confirm: { label: 'Install new engine', run: () => send({ action: 'engine_install' }) },
+    title: 'Use the old engine?',
+    msg: 'The old engine (Phencord) is the first RimalCord for Phoenix. The new one works better, so only use this if the new one does not start for you. It goes into the Discord picked on the left. Remove the new engine first, so only one runs.',
+    confirm: { label: 'Install old engine', run: () => p && send({ action: 'install', path: p, repair: false }) },
   });
 });
+// the labels: on Windows "Install" is the new engine, the extra button the old one
+function paintEngine() {
+  const main = newMain();
+  const btn = document.getElementById('engineBtn');
+  btn.lastChild.textContent = 'Old engine';
+  btn.querySelector('.beta-tag').textContent = 'old';
+  btn.style.display = main ? '' : 'none';
+  document.getElementById('repairBtn').style.display = main ? 'none' : '';
+  document.getElementById('installBtn').lastChild.textContent = main ? (engineInstalled ? 'Reinstall' : 'Install') : 'Install';
+}
 document.getElementById('sigscanLink').addEventListener('click', () => {
   const p = selectedPath();
   if (p) send({ action: 'scan', path: p });

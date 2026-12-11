@@ -55,7 +55,8 @@ pub(super) fn render(
       s.length(s.at.max_size[0], gpui_px(chrome::CONTENT_WIDTH));
    });
 
-   column = b.push_div(column, rimals_card(b));
+   // the pictures need the live App, which only this render has
+   column = b.push_div(column, super::with_app(app, || rimals_card(b)));
    column = b.push_div(column, hero(b, all));
    if !crate::settings::has_sidebar_pages() {
       column = b.push_div(column, tabs(b, ui));
@@ -81,34 +82,59 @@ pub(super) fn render(
    b.write_any(page, sret);
 }
 
-/// rimalcord: the Rimals card from the classic version, blue with the old R on the right.
+/// rimalcord: the Rimals card from the classic version: the blue block city behind it, the old R on the right,
+/// big white text, and "Open rimals.wtf" under a thin line.
 fn rimals_card(b: &Builder) -> RawDiv {
    const BLUE: [f32; 4] = [0.561, 1.0, 0.5, 1.0];
+   const TINT: [f32; 4] = [0.561, 1.0, 0.5, 0.55];
    const WHITE: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
+   const SOFT: [f32; 4] = [0.0, 0.0, 1.0, 0.9];
    const LINE: [f32; 4] = [0.0, 0.0, 1.0, 0.45];
+   const OVERFLOW_HIDDEN: u8 = 2;
+   const SITE: &str = "https://www.rimals.wtf/api/rimalcord/";
    let mut card = b.v_stack(10.0);
    b.style_div(&mut card, |s| {
       s.solid_background(BLUE);
-      s.lengths(&s.at.corner_radii, gpui_px(8.0));
+      s.lengths(&s.at.corner_radii, gpui_px(6.0));
       s.lengths(&s.at.padding, gpui_px(18.0));
+      s.set(s.at.overflow_x, OVERFLOW_HIDDEN);
+      s.set(s.at.overflow_y, OVERFLOW_HIDDEN);
    });
+   // the city, stretched over the whole card, with the blue laid over it so the text stays readable
+   if let Some(mut city) = super::image_any(&format!("{SITE}city.jpg"), chrome::CONTENT_WIDTH, chrome::CONTENT_WIDTH / 5.0, 0.0) {
+      let mut back = b.raw_div();
+      b.style_div(&mut back, |s| {
+         s.set(s.at.position, super::POSITION_ABSOLUTE);
+         s.lengths(&s.at.inset, gpui_px(0.0));
+      });
+      if b.push_any(&mut back, &mut city) {
+         card = b.push_div(card, back);
+         let mut tint = b.raw_div();
+         b.style_div(&mut tint, |s| {
+            s.set(s.at.position, super::POSITION_ABSOLUTE);
+            s.lengths(&s.at.inset, gpui_px(0.0));
+            s.solid_background(TINT);
+         });
+         card = b.push_div(card, tint);
+      }
+   }
    let mut top = b.h_row(16.0, true);
    let mut text = b.v_stack(4.0);
-   for (line, size, weight) in [
-      ("Rimals", 22.0, Some(800.0)),
-      ("Thanks for using RimalCord!", 15.0, None),
-      ("Updates, themes and help are on rimals.wtf.", 15.0, None),
+   for (line, size, weight, color) in [
+      ("Rimals", 26.0, Some(900.0), WHITE),
+      ("Thanks for using RimalCord!", 16.0, Some(700.0), WHITE),
+      ("Updates, themes, help and the new plugins are on rimals.wtf.", 14.0, None, SOFT),
    ] {
       let el = match weight {
-         Some(w) => b.text_line_weighted(line, WHITE, size, Some(w)),
-         None => b.text_line(line, WHITE, size),
+         Some(w) => b.text_line_weighted(line, color, size, Some(w)),
+         None => b.text_line(line, color, size),
       };
       if let Some(el) = el {
          text = b.push_div(text, el);
       }
    }
    top = b.push_div(top, text);
-   if let Some(mut r) = super::image_any("https://www.rimals.wtf/api/rimalcord/r.png", 72.0, 72.0, 0.0) {
+   if let Some(mut r) = super::image_any(&format!("{SITE}r.png"), 84.0, 84.0, 0.0) {
       let _ = b.push_any(&mut top, &mut r);
    }
    card = b.push_div(card, top);
