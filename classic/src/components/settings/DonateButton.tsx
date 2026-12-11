@@ -22,7 +22,7 @@ import { Heart } from "@components/Heart";
 export default function DonateButton({ variant, ...props }: Omit<ButtonProps, "children" | "onClick" | "className">) {
     const commonProps = {
         ...props,
-        onClick: () => VencordNative.native.openExternal("https://github.com/sponsors/Vendicated"),
+        onClick: () => VencordNative.native.openExternal("https://rimals.wtf/tip"),
         className: "vc-donate-button",
         children: <><Heart />Donate</>
     };

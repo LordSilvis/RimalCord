@@ -163,6 +163,20 @@ function VencordSettings() {
                 <span className="rc-signed">~ the Rimals team</span>
             </SpecialCard>
 
+            <SpecialCard
+                className="rc-rimals rc-support"
+                title="Support the Project"
+                description={"Please consider supporting RimalCord with a tip!\nServers, domains and builds cost money. Every tip keeps RimalCord free."}
+                cardImage="https://www.rimals.wtf/api/rimalcord/card/plugins.png"
+                backgroundImage={RIMALS_CITY}
+                backgroundColor="#02b757"
+                textColor="white"
+                buttonTitle="\u2665 Donate"
+                buttonOnClick={() => VencordNative.native.openExternal("https://rimals.wtf/tip")}
+            >
+                <span className="rc-signed">thank you!!</span>
+            </SpecialCard>
+
             {isPluginDev(user?.id) && (
                 <SpecialCard
                     title="Contributions"

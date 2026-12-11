@@ -365,6 +365,12 @@ impl Pick {
       label:      "Themes",
       extensions: &["css", "json"],
    };
+   /// rimalcord: a settings backup made with Export.
+   pub const BACKUP: Self = Self {
+      title:      "Import RimalCord Settings (.json)",
+      label:      "RimalCord Backups",
+      extensions: &["json"],
+   };
    /// Any file, for a plugin command that takes one.
    pub const ANY: Self = Self {
       title:      "Choose a File for the Command",

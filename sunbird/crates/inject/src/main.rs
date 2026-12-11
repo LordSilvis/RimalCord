@@ -1081,10 +1081,11 @@ mod windows {
          fs::copy(&me, &launcher).with_context(|| {
             format!("RimalCord couldn't install itself into {}.", home.display())
          })?;
-         // Missing shortcuts never stop Discord from starting, and a shortcut
-         // the user deleted stays deleted until they run the installer again.
-         let _ = crate::shortcuts::sync(app, &launcher, false);
       }
+      // rimalcord adds no shortcuts of its own: this takes away the ones an
+      // older build made, on every start (a self-update replaces the launcher
+      // in place, so it never counts as a fresh copy).
+      let _ = crate::shortcuts::sync(app, &launcher, false);
       // Discord's own shortcuts start it at the access gate while this fails.
       // Routed shortcuts start the saved install, so only its are routed.
       if saved_app(home).as_deref() == Some(app) {

@@ -243,11 +243,15 @@ jobs:
           {
             echo "## What's new"
             echo ""
-            if [ -n "$PREV_TAG" ]; then
-              git log --no-merges --pretty=format:"- %s" "${PREV_TAG}..HEAD" -- phoenix
-            else
-              git log --no-merges -n 15 --pretty=format:"- %s" HEAD -- phoenix
+            # the "- " lines of the commit messages since the last release (what changed), else their titles
+            if [ -n "$PREV_TAG" ]; then RANGE="${PREV_TAG}..HEAD"; else RANGE="-n 15 HEAD"; fi
+            # shellcheck disable=SC2086
+            NOTES="$(git log --no-merges --format=%B $RANGE -- phoenix | grep -E '^[-*] ' | awk '!seen[$0]++' | head -n 25)"
+            if [ -z "$NOTES" ]; then
+              # shellcheck disable=SC2086
+              NOTES="$(git log --no-merges --pretty=format:'- %s' $RANGE -- phoenix | awk '!seen[$0]++')"
             fi
+            echo "$NOTES"
             echo ""
             echo ""
             echo "## Downloads"

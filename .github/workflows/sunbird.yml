@@ -169,7 +169,7 @@ jobs:
         run: |
           cargo build --release -p plugin-pack
           mkdir -p ../out
-          ./target/release/plugin-pack plugins/rimals --out ../out | tee ../out/rimals-packed.jsonl
+          ./target/release/plugin-pack plugins/rimals plugins/unindent --out ../out | tee ../out/rimals-packed.jsonl
           ls -la ../out
       - uses: actions/upload-artifact@v7
         with:
@@ -181,6 +181,9 @@ jobs:
     if: ${{ !cancelled() && needs.meta.outputs.skip != 'true' && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
           pattern: sb-*
@@ -222,9 +225,21 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           tag="${{ needs.meta.outputs.tag }}"
+          # what changed: the "- " lines of the commit messages since the last engine build
+          git fetch --tags --force >/dev/null 2>&1 || true
+          prev="$(git tag --list 'sb-v*' --sort=-version:refname | grep -Fxv "$tag" | head -n 1 || true)"
+          if [ -n "$prev" ]; then range="${prev}..HEAD"; else range="-n 15 HEAD"; fi
+          # shellcheck disable=SC2086
+          changes="$(git log --no-merges --format=%B $range -- sunbird | grep -E '^[-*] ' | awk '!seen[$0]++' | head -n 25)"
+          {
+            echo "## What's new"
+            echo ""
+            if [ -n "$changes" ]; then echo "$changes"; else echo "- Fixes and improvements"; fi
+            echo ""
+            echo "Start RimalCord-Phoenix-windows-x86_64.exe once; it installs itself and your normal Discord shortcut starts Discord with RimalCord."
+          } > notes.md
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --target "${GITHUB_SHA}" \
-            --title "RimalCord for Phoenix (Sunbird engine) ${tag#sb-}" \
-            --notes "RimalCord's Phoenix runtime on the Sunbird engine. Start RimalCord-Phoenix-windows-x86_64.exe once; it installs itself and your normal Discord shortcut starts Discord with RimalCord. No extra shortcuts."
+            --title "RimalCord for Phoenix, new engine build ${tag#sb-v}" --notes-file notes.md
           # the files first, the two lists last: rimals.wtf only serves a release once sb-version.json is there,
           # so a half-uploaded release is never handed out
           find out -maxdepth 1 -type f ! -name sb-version.json ! -name sb-index.json -print0 | xargs -0 gh release upload "$tag" --clobber

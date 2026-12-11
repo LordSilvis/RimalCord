@@ -13,6 +13,7 @@ use sunbird::plugin::{
       Value,
       declare,
    },
+   host::now,
    http::{
       Method,
       Request,
@@ -26,6 +27,10 @@ enum Hook {
    Roblox,
    Game,
    Calc,
+   Roll,
+   Coin,
+   Choose,
+   Mock,
 }
 
 struct Held {
@@ -416,6 +421,86 @@ pub fn calc(src: &str) -> Result<f64, String> {
    Ok(v)
 }
 
+// ---------- fun ones, sent as you so everyone sees the result ----------
+
+thread_local! {
+   static SEED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// splitmix64, seeded from the clock: plenty for dice and coins.
+fn random() -> u64 {
+   SEED.with(|seed| {
+      let mut z = seed.get().wrapping_add(now()).wrapping_add(0x9E37_79B9_7F4A_7C15);
+      seed.set(z);
+      z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+      z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+      z ^ (z >> 31)
+   })
+}
+
+fn below(n: u64) -> u64 {
+   if n == 0 { 0 } else { random() % n }
+}
+
+/// `2d6`, `d20`, `3d8+2` or just `6`.
+pub fn roll(spec: &str) -> Result<String, String> {
+   let spec = spec.trim().to_ascii_lowercase().replace(' ', "");
+   let spec = if spec.is_empty() { "1d6".to_owned() } else { spec };
+   let (dice, bonus) = match spec.split_once(['+', '-']) {
+      Some((dice, n)) => {
+         let n: i64 = n.parse().map_err(|_| "the bonus isn't a number".to_owned())?;
+         (dice.to_owned(), if spec.contains('-') { -n } else { n })
+      },
+      None => (spec.clone(), 0),
+   };
+   let (count, sides) = match dice.split_once('d') {
+      Some((c, s)) => (if c.is_empty() { 1 } else { c.parse::<u64>().map_err(|_| "like 2d6".to_owned())? }, s.parse::<u64>().map_err(|_| "like 2d6".to_owned())?),
+      None => (1, dice.parse::<u64>().map_err(|_| "like 2d6".to_owned())?),
+   };
+   if !(1..=50).contains(&count) || !(2..=1000).contains(&sides) {
+      return Err("1 to 50 dice with 2 to 1000 sides".to_owned());
+   }
+   let rolls: Vec<u64> = (0..count).map(|_| below(sides) + 1).collect();
+   let total = rolls.iter().sum::<u64>() as i64 + bonus;
+   let shown = rolls.iter().map(u64::to_string).collect::<Vec<_>>().join(", ");
+   let extra = match bonus {
+      0 => String::new(),
+      b if b > 0 => format!(" + {b}"),
+      b => format!(" - {}", -b),
+   };
+   Ok(if count == 1 && bonus == 0 {
+      format!("🎲 rolled a d{sides}: **{total}**")
+   } else {
+      format!("🎲 rolled {count}d{sides}{extra}: [{shown}]{extra} = **{total}**")
+   })
+}
+
+/// "pizza, burger, sushi" or "pizza | burger" or "pizza or burger".
+fn choose(list: &str) -> Option<String> {
+   let options: Vec<&str> = list
+      .split(|c| c == ',' || c == '|')
+      .flat_map(|part| part.split(" or "))
+      .map(str::trim)
+      .filter(|part| !part.is_empty())
+      .collect();
+   (options.len() >= 2).then(|| format!("🤔 I pick: **{}**", options[below(options.len() as u64) as usize]))
+}
+
+/// sPoNgEbOb text
+pub fn mock(text: &str) -> String {
+   let mut upper = false;
+   text.chars()
+      .map(|c| {
+         if c.is_alphabetic() {
+            upper = !upper;
+            if upper { c.to_uppercase().next().unwrap_or(c) } else { c.to_lowercase().next().unwrap_or(c) }
+         } else {
+            c
+         }
+      })
+      .collect()
+}
+
 fn text(arguments: &[Argument], name: &str) -> String {
    arguments
       .iter()
@@ -441,8 +526,8 @@ struct Rimals;
 #[sunbird_sdk::plugin(
    tags: Hook,
    grants: [http],
-   description: "RimalCord's own commands: /roblox looks up a player, /robloxgame a game, /calc does maths. Only you see the answers.",
-   version: "0.1.0",
+   description: "RimalCord's own commands: /roblox, /robloxgame and /calc (only you see those), plus /roll, /coinflip, /choose and /mock for everyone.",
+   version: "0.2.0",
    author: "Rimals",
 )]
 impl Plugin for Rimals {
@@ -451,6 +536,10 @@ impl Plugin for Rimals {
          declare(Hook::Roblox.into(), "roblox", "Look up a Roblox player", None, &[param("user", "Username or user id")]),
          declare(Hook::Game.into(), "robloxgame", "Look up a Roblox game", None, &[param("game", "Game name, place id or link")]),
          declare(Hook::Calc.into(), "calc", "Work out a sum", None, &[param("sum", "Like 12*(3+4)^2 or sqrt(2)")]),
+         declare(Hook::Roll.into(), "roll", "Roll dice, everyone sees it", None, &[param("dice", "Like d20, 2d6 or 3d8+2")]),
+         declare(Hook::Coin.into(), "coinflip", "Flip a coin, everyone sees it", None, &[]),
+         declare(Hook::Choose.into(), "choose", "Let RimalCord pick one for you", None, &[param("options", "Like pizza, burger, sushi")]),
+         declare(Hook::Mock.into(), "mock", "sEnD tExT lIkE tHiS", None, &[param("text", "What to send")]),
       ]
       .into_iter()
       .filter_map(Result::ok)
@@ -460,6 +549,26 @@ impl Plugin for Rimals {
    }
 
    async fn command_with(tag: Hook, arguments: Vec<Argument>, _place: Place) -> Outcome {
+      match tag {
+         Hook::Roll => {
+            return match roll(&text(&arguments, "dice")) {
+               Ok(done) => Outcome::Send(done),
+               Err(err) => Outcome::Reply(format!("Couldn't roll that: {err}")),
+            };
+         },
+         Hook::Coin => return Outcome::Send(format!("🪙 flipped a coin: **{}**", if below(2) == 0 { "Heads" } else { "Tails" })),
+         Hook::Choose => {
+            return choose(&text(&arguments, "options")).map_or_else(
+               || Outcome::Reply("Give me at least two options, like pizza, burger, sushi".to_owned()),
+               Outcome::Send,
+            );
+         },
+         Hook::Mock => {
+            let said = text(&arguments, "text");
+            return if said.trim().is_empty() { Outcome::Reply("Type something to mock".to_owned()) } else { Outcome::Send(mock(&said)) };
+         },
+         _ => {},
+      }
       Outcome::Reply(match tag {
          Hook::Roblox => roblox(&text(&arguments, "user")).await,
          Hook::Game => game(&text(&arguments, "game")).await,
@@ -477,6 +586,7 @@ impl Plugin for Rimals {
                Err(e) => format!("Couldn't work out `{sum}`: {e}"),
             }
          },
+         Hook::Roll | Hook::Coin | Hook::Choose | Hook::Mock => String::new(),
       })
    }
 }

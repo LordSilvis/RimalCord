@@ -57,6 +57,7 @@ pub(super) fn render(
 
    // the pictures need the live App, which only this render has
    column = b.push_div(column, super::with_app(app, || rimals_card(b)));
+   column = b.push_div(column, super::with_app(app, || support_card(b)));
    column = b.push_div(column, hero(b, all));
    if !crate::settings::has_sidebar_pages() {
       column = b.push_div(column, tabs(b, ui));
@@ -85,8 +86,48 @@ pub(super) fn render(
 /// rimalcord: the Rimals card from the classic version: the blue block city behind it, the old R on the right,
 /// big white text, and "Open rimals.wtf" under a thin line.
 fn rimals_card(b: &Builder) -> RawDiv {
-   const BLUE: [f32; 4] = [0.561, 1.0, 0.5, 1.0];
-   const TINT: [f32; 4] = [0.561, 1.0, 0.5, 0.55];
+   city_card(
+      b,
+      (0.561, 0.5),
+      [
+         ("Rimals", 26.0, Some(900.0)),
+         ("Thanks for using RimalCord!", 16.0, Some(700.0)),
+         ("Updates, themes, help and the new plugins are on rimals.wtf.", 14.0, None),
+      ],
+      "r.png",
+      "Open rimals.wtf",
+      Action::JoinServer,
+   )
+}
+
+/// rimalcord: "Support the Project" like Vencord's donate card, in Rimals green, opening the tip page.
+fn support_card(b: &Builder) -> RawDiv {
+   city_card(
+      b,
+      (0.41, 0.36),
+      [
+         ("Support the Project", 22.0, Some(900.0)),
+         ("Please consider supporting RimalCord with a tip!", 15.0, Some(700.0)),
+         ("Servers, domains and builds cost money. Every tip keeps RimalCord free.", 14.0, None),
+      ],
+      "card/plugins.png",
+      "\u{2665} Donate",
+      Action::OpenTip,
+   )
+}
+
+/// A card in the old roblox look: `hue` as the colour, the block city behind it, a picture on the right
+/// and a button line under a thin rule.
+fn city_card(
+   b: &Builder,
+   (hue, light): (f32, f32),
+   lines: [(&str, f32, Option<f32>); 3],
+   picture: &str,
+   button: &str,
+   action: Action,
+) -> RawDiv {
+   let fill: [f32; 4] = [hue, 1.0, light, 1.0];
+   let shade: [f32; 4] = [hue, 1.0, light, 0.55];
    const WHITE: [f32; 4] = [0.0, 0.0, 1.0, 1.0];
    const SOFT: [f32; 4] = [0.0, 0.0, 1.0, 0.9];
    const LINE: [f32; 4] = [0.0, 0.0, 1.0, 0.45];
@@ -94,7 +135,7 @@ fn rimals_card(b: &Builder) -> RawDiv {
    const SITE: &str = "https://www.rimals.wtf/api/rimalcord/";
    let mut card = b.v_stack(10.0);
    b.style_div(&mut card, |s| {
-      s.solid_background(BLUE);
+      s.solid_background(fill);
       s.lengths(&s.at.corner_radii, gpui_px(6.0));
       s.lengths(&s.at.padding, gpui_px(18.0));
       s.set(s.at.overflow_x, OVERFLOW_HIDDEN);
@@ -113,18 +154,15 @@ fn rimals_card(b: &Builder) -> RawDiv {
          b.style_div(&mut tint, |s| {
             s.set(s.at.position, super::POSITION_ABSOLUTE);
             s.lengths(&s.at.inset, gpui_px(0.0));
-            s.solid_background(TINT);
+            s.solid_background(shade);
          });
          card = b.push_div(card, tint);
       }
    }
    let mut top = b.h_row(16.0, true);
    let mut text = b.v_stack(4.0);
-   for (line, size, weight, color) in [
-      ("Rimals", 26.0, Some(900.0), WHITE),
-      ("Thanks for using RimalCord!", 16.0, Some(700.0), WHITE),
-      ("Updates, themes, help and the new plugins are on rimals.wtf.", 14.0, None, SOFT),
-   ] {
+   for (i, (line, size, weight)) in lines.into_iter().enumerate() {
+      let color = if i == 2 { SOFT } else { WHITE };
       let el = match weight {
          Some(w) => b.text_line_weighted(line, color, size, Some(w)),
          None => b.text_line(line, color, size),
@@ -134,7 +172,7 @@ fn rimals_card(b: &Builder) -> RawDiv {
       }
    }
    top = b.push_div(top, text);
-   if let Some(mut r) = super::image_any(&format!("{SITE}r.png"), 84.0, 84.0, 0.0) {
+   if let Some(mut r) = super::image_any(&format!("{SITE}{picture}"), 84.0, 84.0, 0.0) {
       let _ = b.push_any(&mut top, &mut r);
    }
    card = b.push_div(card, top);
@@ -146,13 +184,13 @@ fn rimals_card(b: &Builder) -> RawDiv {
       s.hsla(s.at.border_color, LINE);
    });
    card = b.push_div(card, line);
-   if let Some(open) = b.text_line_weighted("Open rimals.wtf", WHITE, 15.0, Some(800.0)) {
+   if let Some(open) = b.text_line_weighted(button, WHITE, 15.0, Some(800.0)) {
       let mut row = b.h_row(0.0, false);
       b.style_div(&mut row, |s| s.set(s.at.justify_content, 4));
       row = b.push_div(row, open);
       card = b.push_div(card, row);
    }
-   b.clickable(card, Action::JoinServer)
+   b.clickable(card, action)
 }
 
 /// The one card above every tab: which Sunbird this is, what state it is in,

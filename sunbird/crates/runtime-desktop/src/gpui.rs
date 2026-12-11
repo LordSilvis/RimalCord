@@ -47,6 +47,7 @@ use phoenix_sigs::{
    },
 };
 
+mod backup;
 mod catalog;
 mod chrome;
 mod general;
@@ -517,6 +518,11 @@ enum Action {
    SetAllPlugins(bool),
    OpenDevTools,
    JoinServer,
+   /// rimalcord: the tip page on rimals.wtf
+   OpenTip,
+   /// rimalcord: Backup & Restore
+   ExportSettings,
+   ImportSettings,
    CheckUpdates,
    ApplyUpdates,
    RestartRimalCord,
@@ -717,6 +723,13 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
          Action::JoinServer => {
             if let Err(err) = phoenix_ui_desktop::open_url(general::SERVER_INVITE) {
                log::warn!("sunbird: open invite: {err}");
+            }
+         },
+         Action::ExportSettings => backup::export(),
+         Action::ImportSettings => backup::import(),
+         Action::OpenTip => {
+            if let Err(err) = phoenix_ui_desktop::open_url("https://rimals.wtf/tip") {
+               log::warn!("rimalcord: open tip page: {err}");
             }
          },
          Action::ChannelStep(ChannelStep::Download) => crate::channel_gate::download(),

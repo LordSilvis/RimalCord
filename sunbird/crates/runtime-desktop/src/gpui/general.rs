@@ -38,7 +38,40 @@ pub(super) fn render_tab(b: &Builder, mut root: RawDiv) -> RawDiv {
    root = b.push_div(root, developer_card(b));
    root = heading(b, root, "Startup");
    root = b.push_div(root, startup_card(b));
+   root = heading(b, root, "Backup & Restore");
+   root = b.push_div(root, backup_card(b));
    root
+}
+
+/// rimalcord: save the settings to a file and bring them back, like Vencord's Backup & Restore.
+fn backup_card(b: &Builder) -> RawDiv {
+   let mut card = b.card(12.0, 16.0, 8.0, 0.20);
+   card = b.push_div(
+      card,
+      b.action_row(
+         "rimalcord-export-settings",
+         "Export Settings",
+         "Saves which plugins are on and how they're set, your themes and RimalCord's options into one file in Downloads.",
+         "Export",
+         BtnVariant::Secondary,
+         BtnSize::Medium,
+         Action::ExportSettings,
+      ),
+   );
+   card = b.push_div(card, b.divider());
+   card = b.push_div(
+      card,
+      b.action_row(
+         "rimalcord-import-settings",
+         "Import Settings",
+         "Pick a file made with Export, or a Vencord / classic RimalCord backup (plugins with the same name, and your QuickCSS as a theme). Discord restarts after.",
+         "Import",
+         BtnVariant::Secondary,
+         BtnSize::Medium,
+         Action::ImportSettings,
+      ),
+   );
+   card
 }
 
 /// A muted heading above a card, so a long tab reads as groups.
