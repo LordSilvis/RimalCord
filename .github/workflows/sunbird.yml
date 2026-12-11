@@ -35,20 +35,27 @@ jobs:
       tag: ${{ steps.v.outputs.tag }}
       skip: ${{ steps.v.outputs.skip }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: sunbird/RIMALCORD_VERSION
+      - uses: actions/checkout@v5
       - id: v
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tag="sb-v$(tr -dc '0-9' < sunbird/RIMALCORD_VERSION)"
+          set +e
+          n="$(cat sunbird/RIMALCORD_VERSION 2>/dev/null | tr -dc '0-9')"
+          if [ -z "$n" ]; then n="${GITHUB_RUN_NUMBER}"; echo "no sunbird/RIMALCORD_VERSION, using run number $n"; fi
+          tag="sb-v$n"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          if [ "${GITHUB_EVENT_NAME}" != workflow_dispatch ] && gh release view "$tag" >/dev/null 2>&1; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "$tag is already released, bump sunbird/RIMALCORD_VERSION for a new one"
+          echo "building $tag"
+          if [ "${GITHUB_EVENT_NAME}" != workflow_dispatch ]; then
+            gh release view "$tag" >/dev/null 2>&1
+            if [ $? -eq 0 ]; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "$tag is already released, bump sunbird/RIMALCORD_VERSION for a new one"
+            fi
           fi
+          exit 0
 
   windows:
     needs: [meta]
@@ -61,7 +68,7 @@ jobs:
         arch: [x86_64, aarch64]
     continue-on-error: ${{ matrix.arch == 'aarch64' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Rust nightly (Sunbird uses the newest Rust)
         shell: bash
         run: |
@@ -88,7 +95,7 @@ jobs:
           cp "$d/phoenix-inject.exe" "out/sunbird-windows-${{ matrix.arch }}.exe"
           cp "$d/phoenix-inject.exe" "out/RimalCord-Phoenix-windows-${{ matrix.arch }}.exe"
           ls -la out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: sb-windows-${{ matrix.arch }}
           path: out/*
@@ -108,7 +115,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.arch == 'aarch64' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Rust nightly and clang (ShadowHook needs it)
         run: |
           rustup toolchain install "$NIGHTLY" --profile minimal
@@ -128,7 +135,7 @@ jobs:
             cp sunbird/scripts/sunbird-linux.sh sunbird/scripts/install-discord.sh out/
           fi
           ls -la out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: sb-linux-${{ matrix.arch }}
           path: out/*
@@ -141,7 +148,7 @@ jobs:
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Rust nightly with wasm32 and rust-src
         # plugin-pack builds the plugins with the default toolchain, so the pinned nightly becomes it
         run: |
@@ -164,7 +171,7 @@ jobs:
           mkdir -p ../out
           ./target/release/plugin-pack plugins/rimals --out ../out | tee ../out/rimals-packed.jsonl
           ls -la ../out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: sb-plugins
           path: out/*
@@ -174,7 +181,7 @@ jobs:
     if: ${{ !cancelled() && needs.meta.outputs.skip != 'true' && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           pattern: sb-*
           path: out

@@ -14,6 +14,9 @@
 !README.md
 !flake.lock
 !flake.nix
+!RIMALCORD_VERSION
+!NOTICE.md
+!UPSTREAM_COMMIT
 
 !.cargo/
 !.cargo/config.toml
