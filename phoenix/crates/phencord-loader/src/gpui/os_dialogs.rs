@@ -165,7 +165,7 @@ mod win_dialogs {
     pub(super) fn save_json(default_name: &str) -> Option<PathBuf> {
         run_file_dialog(
             true,
-            "Export rimalcord Settings",
+            "Export RimalCord Settings",
             &[("JSON Files (*.json)", "*.json"), ("All Files (*.*)", "*.*")],
             Some(default_name),
             Some("json"),
@@ -175,7 +175,7 @@ mod win_dialogs {
     pub(super) fn open_json() -> Option<PathBuf> {
         run_file_dialog(
             false,
-            "Import rimalcord Settings",
+            "Import RimalCord Settings",
             &[("JSON Files (*.json)", "*.json"), ("All Files (*.*)", "*.*")],
             None,
             None,
@@ -204,7 +204,7 @@ pub(super) fn native_save_json_dialog(default_name: &str) -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     {
         let script = format!(
-            "tell current application to activate\nPOSIX path of (choose file name with prompt \"Export rimalcord Settings\" default name \"{safe_name}\")"
+            "tell current application to activate\nPOSIX path of (choose file name with prompt \"Export RimalCord Settings\" default name \"{safe_name}\")"
         );
         let out = Command::new("osascript")
             .args(["-e", &script])
@@ -242,7 +242,7 @@ pub(super) fn native_save_json_dialog(default_name: &str) -> Option<PathBuf> {
 pub(super) fn native_open_json_dialog() -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     {
-        let script = "tell current application to activate\nPOSIX path of (choose file with prompt \"Import rimalcord Settings\" of type {\"public.json\"})";
+        let script = "tell current application to activate\nPOSIX path of (choose file with prompt \"Import RimalCord Settings\" of type {\"public.json\"})";
         let out = Command::new("osascript")
             .args(["-e", script])
             .output()

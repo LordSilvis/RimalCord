@@ -99,7 +99,7 @@ pub(super) fn render_themes_page(
             ext_card = b.push_div(ext_card, b.card_title("External Resources"));
             ext_card = b.push_div(
                 ext_card,
-                b.body_text("For security reasons, external assets in local themes only load from trusted hosts or local files inside your rimalcord folder."),
+                b.body_text("For security reasons, external assets in local themes only load from trusted hosts or local files inside your RimalCord folder."),
             );
             root = b.push_div(root, ext_card);
 

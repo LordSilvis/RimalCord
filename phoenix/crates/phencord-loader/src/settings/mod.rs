@@ -31,7 +31,7 @@ pub(super) const MAX_ENTRY: usize = 0x200;
 pub(super) const MAX_CLOSURE: usize = 0x40;
 
 pub(super) const SECTION_KEY: &CStr = c"PHENCORD_SETTINGS_SECTION";
-pub(super) const SECTION_TEXT: &CStr = c"rimalcord Settings";
+pub(super) const SECTION_TEXT: &CStr = c"RimalCord Settings";
 
 pub(super) type RenderFn = unsafe extern "C" fn(
     sret: *mut RawAnyElement,

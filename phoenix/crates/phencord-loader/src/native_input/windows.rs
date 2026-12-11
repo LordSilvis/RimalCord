@@ -1,5 +1,9 @@
 //! Windows Win32 window subclass keyboard/clipboard hook and UI refresh dispatcher.
 
+pub mod no_f1;
+#[cfg(test)]
+mod tests;
+
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::ptr;
@@ -18,6 +22,7 @@ const WM_DEADCHAR: u32 = 0x0103;
 const WM_MBUTTONDOWN: u32 = 0x0207;
 const WM_IME_CHAR: u32 = 0x0286;
 const WM_PHENCORD_REFRESH: u32 = 0x8000 + 0x0417; // WM_APP + 0x417
+const WM_PHENCORD_SYNC_NO_F1: u32 = 0x8000 + 0x0418; // WM_APP + 0x418
 
 const PM_NOREMOVE: u32 = 0x0000;
 const GW_OWNER: u32 = 4;
@@ -32,7 +37,6 @@ const VK_A: usize = 0x41;
 const VK_C: usize = 0x43;
 const VK_V: usize = 0x56;
 const VK_X: usize = 0x58;
-const VK_F1: usize = 0x70;
 
 const CF_UNICODETEXT: u32 = 13;
 const GMEM_MOVEABLE: u32 = 0x0002;
@@ -272,9 +276,14 @@ unsafe extern "system" fn subclass_proc(
     }
 
     if msg == WM_PHENCORD_REFRESH {
+        REFRESH_PENDING.store(false, Ordering::Release);
         let _ = std::panic::catch_unwind(|| {
             crate::settings::refresh_cached_ui();
         });
+        return 0;
+    }
+    if msg == WM_PHENCORD_SYNC_NO_F1 {
+        let _ = std::panic::catch_unwind(no_f1::sync);
         return 0;
     }
 
@@ -283,10 +292,6 @@ unsafe extern "system" fn subclass_proc(
         match msg {
             WM_MBUTTONDOWN => crate::plugins::is_no_middle_click_paste_active(),
             WM_KEYDOWN => {
-                // NoF1 plugin: swallow F1 globally across Discord when enabled.
-                if wparam == VK_F1 && crate::plugins::is_no_f1_active() {
-                    return true;
-                }
                 if !ensure_settings_open_for_key_event() {
                     return false;
                 }
@@ -424,6 +429,7 @@ pub fn ensure_attached_on_ui_thread() {
                 "native_input: attached Win32 window subclass (hwnd={:#x}) for in-Discord text inputs",
                 hwnd as usize
             );
+            no_f1::sync();
         }
     }
 }
@@ -443,16 +449,23 @@ pub fn attached_hwnd() -> *mut c_void {
     ATTACHED_HWND.load(Ordering::Acquire) as *mut c_void
 }
 
+/// set while a redraw message is already waiting, so fast typing queues one redraw, not one per key
+static REFRESH_PENDING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 pub fn schedule_ui_refresh() {
     let raw = ATTACHED_HWND.load(Ordering::Acquire);
     if raw == 0 {
+        crate::settings::refresh_cached_ui();
+        return;
+    }
+    if REFRESH_PENDING.swap(true, Ordering::AcqRel) {
         return;
     }
     let hwnd = raw as *mut c_void;
     // SAFETY: `IsWindow` guards `PostMessageW` for our custom app message on the UI thread.
     unsafe {
-        if IsWindow(hwnd) != 0 {
-            let _ = PostMessageW(hwnd, WM_PHENCORD_REFRESH, 0, 0);
+        if IsWindow(hwnd) == 0 || PostMessageW(hwnd, WM_PHENCORD_REFRESH, 0, 0) == 0 {
+            REFRESH_PENDING.store(false, Ordering::Release);
         }
     }
 }

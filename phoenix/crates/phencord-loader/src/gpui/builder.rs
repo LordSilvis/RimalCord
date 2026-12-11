@@ -147,10 +147,23 @@ impl Builder {
     #[allow(dead_code)]
     pub(super) fn push_img_url(
         &self,
-        mut parent: RawDiv,
+        parent: RawDiv,
         id: &str,
         url: &str,
         size_px: f32,
+        radius_px: f32,
+    ) -> Option<RawDiv> {
+        self.push_img_url_wh(parent, id, url, size_px, size_px, radius_px)
+    }
+
+    /// Same as `push_img_url` but with its own width and height (e.g. a wide banner).
+    pub(super) fn push_img_url_wh(
+        &self,
+        mut parent: RawDiv,
+        id: &str,
+        url: &str,
+        w_px: f32,
+        h_px: f32,
         radius_px: f32,
     ) -> Option<RawDiv> {
         let (Some(from_url), Some(into_elem), Some(child_img), Some(st)) = (
@@ -172,7 +185,7 @@ impl Builder {
             into_elem(&raw mut raw_img, handle, id_s.as_ptr(), id_s.len());
             // `StyleRefinement` is embedded inline at offset 0 of `gpui::Img`.
             let mut style = StyleMut::new(raw_img.as_mut_ptr(), st);
-            style.size(gpui_px(size_px), gpui_px(size_px));
+            style.size(gpui_px(w_px), gpui_px(h_px));
             style.corner_radii(radius_px, radius_px, radius_px, radius_px);
             style.overflow(OVERFLOW_HIDDEN, OVERFLOW_HIDDEN);
         }

@@ -170,8 +170,8 @@ export default definePlugin({
         const vencordEntries: SettingsLayoutNode[] = [
             buildEntry({
                 key: "vencord_main",
-                title: "rimalcord",
-                panelTitle: "rimalcord Settings",
+                title: "RimalCord",
+                panelTitle: "RimalCord Settings",
                 Component: VencordTab,
                 Icon: MainSettingsIcon
             }),
@@ -190,14 +190,14 @@ export default definePlugin({
             !IS_UPDATER_DISABLED && UpdaterTab && buildEntry({
                 key: "vencord_updater",
                 title: "Updater",
-                panelTitle: "rimalcord Updater",
+                panelTitle: "RimalCord Updater",
                 Component: UpdaterTab,
                 Icon: UpdaterIcon
             }),
             buildEntry({
                 key: "vencord_cloud",
                 title: "Cloud",
-                panelTitle: "rimalcord Cloud",
+                panelTitle: "RimalCord Cloud",
                 Component: CloudTab,
                 Icon: CloudIcon
             }),
@@ -219,7 +219,7 @@ export default definePlugin({
         const vencordSection: SettingsLayoutNode = {
             key: "vencord_section",
             type: LayoutTypes.SECTION,
-            useTitle: () => "rimalcord Settings",
+            useTitle: () => "RimalCord Settings",
             buildLayout: () => vencordEntries
         };
 

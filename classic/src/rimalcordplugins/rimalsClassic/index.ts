@@ -23,7 +23,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "RimalsClassic",
-    description: "Gives rimalcord's settings the old Rimals website look: the old font, square corners, blue lines and green buttons. Can do all of Discord too.",
+    description: "Gives RimalCord's settings the old Rimals website look: the old font, square corners, blue lines and green buttons. Can do all of Discord too.",
     tags: ["Appearance", "Customisation"],
     authors: [Devs.Rimals],
     enabledByDefault: true,

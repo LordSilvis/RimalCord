@@ -73,6 +73,33 @@ pub fn dispatch_incoming_message(msg: &mut serde_json::Value) -> bool {
 }
 
 /// Dispatches a live Discord Gateway event through every currently active `HookCaps::GATEWAY` subscriber.
+/// True if an active gateway plugin wants to rewrite this event.
+pub fn wants_gateway_rewrite(event: &str) -> bool {
+    let Ok(st) = STATE.read() else { return false };
+    st.active_gateway
+        .iter()
+        .any(|&idx| REGISTRY.plugins[idx].rewrites_gateway_event(event))
+}
+
+/// Asks the active gateway plugins whether an event should be swapped before Discord sees it.
+pub fn rewrite_gateway_event(
+    event: &str,
+    data: &serde_json::Value,
+) -> Option<(&'static str, serde_json::Value)> {
+    let (indices, cfg) = {
+        let st = STATE.read().ok()?;
+        if st.active_gateway.is_empty() {
+            return None;
+        }
+        (st.active_gateway.clone(), Arc::clone(&st.last_config))
+    };
+    indices.into_iter().find_map(|idx| {
+        let p = &REGISTRY.plugins[idx];
+        let ctx = PluginContext::new(p.spec(), &cfg);
+        p.rewrite_gateway_event(event, data, &ctx)
+    })
+}
+
 pub fn dispatch_gateway_event(event: &str, data: &serde_json::Value) {
     if event == "READY" {
         if let Some(uid) = data

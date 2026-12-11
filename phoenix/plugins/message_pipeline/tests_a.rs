@@ -382,3 +382,33 @@ fn message_logger_tracks_edits_deletes_filters_lru_and_css() {
     assert!(st.entries.is_empty());
     assert!(st.order.is_empty());
 }
+
+#[test]
+fn message_logger_turns_a_gateway_delete_into_an_update() {
+    let plugin = MessageLoggerPlugin::with_capacity(8);
+    let cfg = PhencordConfig::default();
+    let ctx = PluginContext::new(plugin.spec(), &cfg);
+    let mut m = json!({
+        "id": "500", "channel_id": "1",
+        "author": { "id": "42", "username": "milo" },
+        "content": "secret"
+    });
+    assert!(!plugin.on_incoming_message(&mut m, &ctx));
+    // unknown message: leave the delete alone
+    assert!(plugin
+        .rewrite_gateway_event("MESSAGE_DELETE", &json!({ "id": "501", "channel_id": "1" }), &ctx)
+        .is_none());
+    let (event, upd) = plugin
+        .rewrite_gateway_event("MESSAGE_DELETE", &json!({ "id": "500", "channel_id": "1" }), &ctx)
+        .expect("known message is kept");
+    assert_eq!(event, "MESSAGE_UPDATE");
+    assert_eq!(upd["id"], "500");
+    assert!(upd["content"].as_str().unwrap().contains("[Deleted] secret"));
+    assert!(upd.get("deleted").is_none());
+    // the update coming back in is not logged as an edit, and a second delete is left alone
+    let mut back = upd.clone();
+    assert!(!plugin.on_incoming_message(&mut back, &ctx));
+    assert!(plugin
+        .rewrite_gateway_event("MESSAGE_DELETE", &json!({ "id": "500", "channel_id": "1" }), &ctx)
+        .is_none());
+}

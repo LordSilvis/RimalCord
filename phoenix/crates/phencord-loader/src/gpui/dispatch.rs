@@ -76,6 +76,18 @@ pub(super) fn dispatch_action(action: Action, window: *mut c_void, app: *mut c_v
         Action::DismissNotice => {
             clear_notice();
         }
+        Action::ToggleSelectId(id) => {
+            let mut cur = super::state::OPEN_SELECT_ID
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            *cur = if cur.as_deref() == Some(id.as_str()) { None } else { Some(id) };
+        }
+        Action::PickSelect(inner, value) => {
+            *super::state::OPEN_SELECT_ID
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) = None;
+            super::callbacks::apply_select(*inner, &value);
+        }
         Action::ToggleSelect(which) => {
             let target = match which {
                 1 => OpenSelect::EmojiSize,
@@ -253,7 +265,7 @@ pub(super) fn dispatch_action(action: Action, window: *mut c_void, app: *mut c_v
             if !quickcss.exists() {
                 let _ = fs::write(
                     &quickcss,
-                    "/* rimalcord QuickCSS — changes hot-reload automatically */\n:root {\n  /* --brand-500: #7c5cff; */\n}\n",
+                    "/* RimalCord QuickCSS — changes hot-reload automatically */\n:root {\n  /* --brand-500: #7c5cff; */\n}\n",
                 );
             }
             open_path_or_url(&quickcss.to_string_lossy());
@@ -308,7 +320,7 @@ pub(super) fn dispatch_action(action: Action, window: *mut c_void, app: *mut c_v
         }
         Action::TestNotification => {
             phencord_backdrop::toast::show_update_toast(
-                "rimalcord Notification Test",
+                "RimalCord Notification Test",
                 "Bottom-right update notifications are active and working!",
             );
             set_notice("Displayed test toast notification in bottom-right corner.");

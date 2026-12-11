@@ -151,7 +151,7 @@ function VencordSettings() {
             <SpecialCard
                 className="rc-rimals"
                 title="Rimals"
-                description={"Thanks for using rimalcord!\nUpdates, themes and help are on rimals.wtf."}
+                description={"Thanks for using RimalCord!\nUpdates, themes and help are on rimals.wtf."}
                 cardImage={RIMALS_LOGO}
                 backgroundImage={RIMALS_CITY}
                 backgroundColor="#00a2ff"
@@ -241,4 +241,4 @@ function VencordSettings() {
     );
 }
 
-export default wrapTab(VencordSettings, "rimalcord Settings");
+export default wrapTab(VencordSettings, "RimalCord Settings");

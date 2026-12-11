@@ -17,7 +17,7 @@ pub(super) fn render_cloud_page(b: &Builder, mut root: RawDiv, cfg: &PhencordCon
     intro = b.push_div(intro, b.major_heading("Cloud Integrations"));
     intro = b.push_div(
         intro,
-        b.body_text("rimalcord supports self-hosted cloud sync to keep your settings synchronized across devices. Point Backend URL to your own JSON sync endpoint."),
+        b.body_text("RimalCord supports self-hosted cloud sync to keep your settings synchronized across devices. Point Backend URL to your own JSON sync endpoint."),
     );
     root = b.push_div(root, intro);
 
@@ -84,7 +84,7 @@ pub(super) fn render_cloud_page(b: &Builder, mut root: RawDiv, cfg: &PhencordCon
         b.switch_row(
             "pc-cld-sync",
             "Enable Settings Sync",
-            "Save your rimalcord settings to the cloud so you can easily keep them the same on all your devices",
+            "Save your RimalCord settings to the cloud so you can easily keep them the same on all your devices",
             cfg.cloud.sync_enabled,
             Action::ToggleCloudSync,
         ),

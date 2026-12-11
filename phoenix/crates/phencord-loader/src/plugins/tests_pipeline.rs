@@ -257,7 +257,7 @@ fn gateway_dispatch_powers_presence_voice_member_count_and_server_indicators() {
         "user": { "id": "42" },
         "guilds": [{
             "id": "100",
-            "name": "rimalcord Lab",
+            "name": "RimalCord Lab",
             "member_count": 250,
             "approximate_presence_count": 37,
             "channels": [{ "id": "500", "name": "Lounge" }],
@@ -283,7 +283,7 @@ fn gateway_dispatch_powers_presence_voice_member_count_and_server_indicators() {
 
     let mc_rows = crate::plugins::ui_rendering_a::live_member_counts_snapshot(true);
     assert_eq!(mc_rows.len(), 1);
-    assert_eq!(mc_rows[0].0, "rimalcord Lab");
+    assert_eq!(mc_rows[0].0, "RimalCord Lab");
     assert!(mc_rows[0].1.contains("37 Online") && mc_rows[0].1.contains("1 In Voice"));
 
     // 2. Incoming message from user 777 gets both platform badge AND voice badge.

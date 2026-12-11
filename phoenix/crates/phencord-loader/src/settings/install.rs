@@ -205,7 +205,7 @@ pub unsafe fn install(
         let _ = MODE.set(Mode::Entry);
         // SAFETY: `base_live` and `s` were verified against the live Discord Phoenix image.
         unsafe { install_title_hooks(base_live, s) };
-        let msg = "native rimalcord Settings sidebar (6 tabs) + GPUI pages active".to_owned();
+        let msg = "native RimalCord Settings sidebar (6 tabs) + GPUI pages active".to_owned();
         log::info!("settings: {msg}");
         return Ok(msg);
     }
@@ -221,7 +221,7 @@ pub unsafe fn install(
         };
         if ok {
             let _ = MODE.set(Mode::TakeOver);
-            let msg = "fallback mode: page 24 taken over for rimalcord Settings".to_owned();
+            let msg = "fallback mode: page 24 taken over for RimalCord Settings".to_owned();
             log::info!("settings: {msg}");
             return Ok(msg);
         }

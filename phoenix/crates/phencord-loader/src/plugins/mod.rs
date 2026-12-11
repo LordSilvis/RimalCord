@@ -88,7 +88,7 @@ mod tests_lifecycle;
 mod tests_pipeline;
 
 pub use dispatch::{
-    dispatch_edit_message, dispatch_gateway_event, dispatch_incoming_message,
+    dispatch_edit_message, dispatch_gateway_event, rewrite_gateway_event, wants_gateway_rewrite, dispatch_incoming_message,
     dispatch_outgoing_message,
 };
 #[cfg(test)]

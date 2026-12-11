@@ -66,7 +66,7 @@ impl Tab {
 
     pub const fn sidebar_label(self) -> &'static str {
         match self {
-            Self::General => "rimalcord",
+            Self::General => "RimalCord",
             Self::Plugins => "Plugins",
             Self::Themes => "Themes",
             Self::Updater => "Updater",
@@ -77,11 +77,11 @@ impl Tab {
 
     pub const fn header_title(self) -> &'static str {
         match self {
-            Self::General => "rimalcord Settings",
+            Self::General => "RimalCord Settings",
             Self::Plugins => "Plugins",
             Self::Themes => "Themes",
-            Self::Updater => "rimalcord Updater",
-            Self::Cloud => "rimalcord Cloud",
+            Self::Updater => "RimalCord Updater",
+            Self::Cloud => "RimalCord Cloud",
             Self::Backup => "Backup & Restore",
         }
     }
@@ -192,6 +192,8 @@ pub(super) static THEMES_SUBTAB: LazyLock<Mutex<ThemesSubTab>> =
 pub(super) static OPEN_PLUGIN_MODAL: LazyLock<Mutex<Option<ModalState>>> =
     LazyLock::new(|| Mutex::new(None));
 static MODAL_ANIM_GEN: AtomicU64 = AtomicU64::new(0);
+/// which of our drawn dropdowns (by id) is open right now
+pub(super) static OPEN_SELECT_ID: LazyLock<Mutex<Option<String>>> = LazyLock::new(|| Mutex::new(None));
 pub(super) static OPEN_SELECT: LazyLock<Mutex<OpenSelect>> =
     LazyLock::new(|| Mutex::new(OpenSelect::None));
 

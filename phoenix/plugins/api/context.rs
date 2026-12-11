@@ -339,4 +339,20 @@ pub trait NativePlugin: Send + Sync {
     ///
     /// Called strictly lazily ONLY when this plugin declares [`HookCaps::GATEWAY`] and is active.
     fn on_gateway_event(&self, _event: &str, _data: &serde_json::Value, _ctx: &PluginContext<'_>) {}
+
+    /// rimalcord: cheap check so big events (READY) are only parsed when a plugin wants to rewrite them.
+    fn rewrites_gateway_event(&self, _event: &str) -> bool {
+        false
+    }
+
+    /// rimalcord: swap a gateway event for another one before Discord handles it
+    /// (e.g. keep a deleted message on screen). `None` leaves the event alone.
+    fn rewrite_gateway_event(
+        &self,
+        _event: &str,
+        _data: &serde_json::Value,
+        _ctx: &PluginContext<'_>,
+    ) -> Option<(&'static str, serde_json::Value)> {
+        None
+    }
 }

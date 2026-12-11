@@ -126,7 +126,7 @@ async function runUpdateCheck() {
             await update();
             if (Settings.autoUpdateNotification) {
                 notify({
-                    title: "rimalcord has been updated!",
+                    title: "RimalCord has been updated!",
                     body: "Click here to restart",
                     onClick: relaunch
                 });

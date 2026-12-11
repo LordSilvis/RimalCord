@@ -19,7 +19,7 @@ pub(super) fn render_updater_page(b: &Builder, mut root: RawDiv, cfg: &PhencordC
         b.switch_row(
             "pc-upd-auto",
             "Automatically update",
-            "Automatically check for rimalcord updates on startup",
+            "Automatically check for RimalCord updates on startup",
             cfg.updates.auto_check,
             Action::ToggleAutoUpdate,
         ),
@@ -29,7 +29,7 @@ pub(super) fn render_updater_page(b: &Builder, mut root: RawDiv, cfg: &PhencordC
         b.switch_row(
             "pc-upd-notify",
             "Get notified when an update is available",
-            "Show a notification toast when a rimalcord update is available",
+            "Show a notification toast when a RimalCord update is available",
             cfg.updates.notify_on_update,
             Action::ToggleNotifyOnUpdate,
         ),
@@ -116,10 +116,10 @@ pub(super) fn render_updater_page(b: &Builder, mut root: RawDiv, cfg: &PhencordC
         UpdateKind::UpToDate => "Up to Date!".to_owned(),
         UpdateKind::NewRelease => banner
             .message
-            .unwrap_or_else(|| "A newer rimalcord release is available.".to_owned()),
+            .unwrap_or_else(|| "A newer RimalCord release is available.".to_owned()),
         UpdateKind::PhoenixUpdated => banner
             .message
-            .unwrap_or_else(|| "Discord Phoenix updated — some hooks need a rimalcord update.".to_owned()),
+            .unwrap_or_else(|| "Discord Phoenix updated — some hooks need a RimalCord update.".to_owned()),
     };
 
     let mut upd_sec = b.v_stack(10.0);

@@ -15,7 +15,7 @@ fn inventory_has_180_unique_plugins_and_valid_schema() {
     assert_eq!(
         all.len(),
         183,
-        "expected 183 total plugins (179 bundled Vencord + _core/accessGate + 3 rimalcord), got {}",
+        "expected 183 total plugins (179 bundled Vencord + _core/accessGate + 3 RimalCord), got {}",
         all.len()
     );
     assert_eq!(native.len(), 182);

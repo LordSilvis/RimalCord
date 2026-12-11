@@ -65,7 +65,7 @@ pub(super) fn spawn_update_check(paths: &PhencordPaths) {
         let title = banner
             .title
             .clone()
-            .unwrap_or_else(|| "rimalcord Updater".to_owned());
+            .unwrap_or_else(|| "RimalCord Updater".to_owned());
         set_banner(banner);
         set_notice(msg.clone());
         if show_toast {
@@ -81,7 +81,7 @@ pub(super) fn spawn_install_update(paths: &PhencordPaths) {
     let channel = UpdateChannel::parse(&cfg.updates.channel);
     let paths_owned = paths.clone();
     set_notice(format!(
-        "Downloading verified rimalcord {} installer...",
+        "Downloading verified RimalCord {} installer...",
         channel.label()
     ));
     std::thread::spawn(move || {
@@ -131,7 +131,7 @@ pub(super) fn spawn_install_update(paths: &PhencordPaths) {
                     .map_err(|e| e.to_string())?;
             }
             Ok(format!(
-                "Launched verified rimalcord v{} ({}) installer.",
+                "Launched verified RimalCord v{} ({}) installer.",
                 rel.version,
                 channel.label()
             ))
@@ -250,7 +250,7 @@ pub(super) fn spawn_cloud_download(paths: &PhencordPaths) {
 
 pub(super) fn spawn_export_settings(paths: &PhencordPaths) {
     let p = paths.clone();
-    set_notice("Choose destination to export rimalcord settings...");
+    set_notice("Choose destination to export RimalCord settings...");
     std::thread::spawn(move || {
         let bundle = build_settings_bundle(&p);
         let json = match serde_json::to_string_pretty(&bundle) {
@@ -275,7 +275,7 @@ pub(super) fn spawn_export_settings(paths: &PhencordPaths) {
 
 pub(super) fn spawn_import_settings(paths: &PhencordPaths) {
     let p = paths.clone();
-    set_notice("Choose a rimalcord settings JSON file to import...");
+    set_notice("Choose a RimalCord settings JSON file to import...");
     std::thread::spawn(move || {
         let Some(src) = native_open_json_dialog() else {
             set_notice("Settings import cancelled.");

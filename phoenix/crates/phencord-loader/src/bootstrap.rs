@@ -176,7 +176,7 @@ pub(crate) fn apply_all_user_config(paths: &PhencordPaths) {
                     effective_bg.enabled = true;
                 } else if !trimmed.is_empty() {
                     log::warn!(
-                        "backdrop: ignored theme --phencord-bg-image outside rimalcord root: {trimmed}"
+                        "backdrop: ignored theme --phencord-bg-image outside RimalCord root: {trimmed}"
                     );
                 }
             }
@@ -471,11 +471,11 @@ pub(crate) fn bootstrap_entry() {
                         let title = banner
                             .title
                             .clone()
-                            .unwrap_or_else(|| "rimalcord Update".to_owned());
+                            .unwrap_or_else(|| "RimalCord Update".to_owned());
                         let msg = banner.message.clone().unwrap_or_default();
                         set_banner(banner);
                         if should_toast {
-                            let body = format!("{msg} Open Settings > rimalcord > Updater.");
+                            let body = format!("{msg} Open Settings > RimalCord > Updater.");
                             phencord_backdrop::toast::show_update_toast(&title, &body);
                         }
                     });

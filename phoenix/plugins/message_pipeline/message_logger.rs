@@ -174,6 +174,7 @@ impl NativePlugin for MessageLoggerPlugin {
                     edits: Vec::new(),
                     attachments: incoming_attachments.clone(),
                     deleted: true,
+                    raw: Value::Null,
                 });
                 entry.deleted = true;
                 if !incoming_content.is_empty() && entry.latest_content.is_empty() {
@@ -227,6 +228,10 @@ impl NativePlugin for MessageLoggerPlugin {
 
         // Check if this message was previously cached and its content was edited.
         if let Some(existing) = st.entries.get_mut(&id) {
+            // our own "[Deleted]" update coming back in is not an edit
+            if existing.deleted {
+                return false;
+            }
             if existing.latest_content != incoming_content {
                 if !ctx.bool("logEdits") {
                     existing.latest_content = incoming_content;
@@ -316,8 +321,47 @@ impl NativePlugin for MessageLoggerPlugin {
             edits: Vec::new(),
             attachments: incoming_attachments,
             deleted: false,
+            raw: if serde_json::to_vec(&*msg).is_ok_and(|b| b.len() <= 32 * 1024) {
+                msg.clone()
+            } else {
+                Value::Null
+            },
         });
         false
+    }
+
+    fn rewrites_gateway_event(&self, event: &str) -> bool {
+        event == "MESSAGE_DELETE"
+    }
+
+    /// rimalcord: on Phoenix a delete only arrives as a gateway MESSAGE_DELETE, which removes the
+    /// message for good. Turn it into a MESSAGE_UPDATE that keeps the message with "[Deleted]" in front.
+    fn rewrite_gateway_event(
+        &self,
+        event: &str,
+        data: &Value,
+        ctx: &PluginContext<'_>,
+    ) -> Option<(&'static str, Value)> {
+        if event != "MESSAGE_DELETE" || !ctx.bool("logDeletes") {
+            return None;
+        }
+        let id = data.get("id").and_then(json_str_id)?;
+        let mut msg = {
+            let st = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+            let entry = st.entries.get(&id)?;
+            if entry.raw.is_null() || entry.deleted {
+                return None;
+            }
+            entry.raw.clone()
+        };
+        msg.as_object_mut()?.insert("deleted".to_owned(), Value::Bool(true));
+        if !self.on_incoming_message(&mut msg, ctx) {
+            return None;
+        }
+        if let Some(obj) = msg.as_object_mut() {
+            obj.remove("deleted");
+        }
+        Some(("MESSAGE_UPDATE", msg))
     }
 
     fn on_gateway_event(&self, event: &str, data: &Value, ctx: &PluginContext<'_>) {

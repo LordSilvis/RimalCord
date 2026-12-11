@@ -316,6 +316,54 @@ pub(super) unsafe extern "C" fn detour_gateway_dispatch(
         usize,
         usize,
     ) = unsafe { std::mem::transmute(tramp) };
+    // rimalcord: let plugins swap the event first (MessageLogger keeps deleted messages,
+    // ShowHiddenChannels unhides channels). Only parsed when a plugin asked for this event.
+    if ACTIVE_GATEWAY.load(Ordering::Relaxed)
+        && !event_ptr.is_null()
+        && !payload_ptr.is_null()
+        && (1..=64).contains(&event_len)
+        && (2..=16 * 1024 * 1024).contains(&payload_len)
+    {
+        let swapped = panic::catch_unwind(AssertUnwindSafe(|| {
+            // SAFETY: both slices are valid, non-null and bounded, borrowed from the caller.
+            let ev = unsafe { std::slice::from_raw_parts(event_ptr, event_len) };
+            let ev = std::str::from_utf8(ev).ok()?;
+            if !crate::plugins::wants_gateway_rewrite(ev) {
+                return None;
+            }
+            // SAFETY: as above.
+            let raw = unsafe { std::slice::from_raw_parts(payload_ptr, payload_len) };
+            let val = serde_json::from_slice::<serde_json::Value>(raw).ok()?;
+            let (new_event, new_val) = crate::plugins::rewrite_gateway_event(ev, &val)?;
+            Some((ev.to_owned(), val, new_event, serde_json::to_vec(&new_val).ok()?))
+        }))
+        .ok()
+        .flatten();
+        if let Some((old_event, val, new_event, bytes)) = swapped {
+            // SAFETY: same host arguments, only the event name and payload are ours and outlive the call.
+            unsafe {
+                orig(
+                    observers_ptr,
+                    observers_len,
+                    state,
+                    new_event.as_ptr(),
+                    new_event.len(),
+                    bytes.as_ptr(),
+                    bytes.len(),
+                    extra0,
+                    extra1,
+                );
+            }
+            log::info!("gateway: a plugin rewrote {old_event} as {new_event}");
+            if is_observed_gateway_event(&old_event) {
+                let _ = panic::catch_unwind(AssertUnwindSafe(|| {
+                    crate::plugins::dispatch_gateway_event(&old_event, &val);
+                }));
+            }
+            return;
+        }
+    }
+
     // SAFETY: Forwarding original host arguments to the trampoline.
     unsafe {
         orig(

@@ -49,8 +49,8 @@ async function listUpdates() {
     const data = await githubGet("/releases/tags/devbuild");
     return [{
         hash: data.name.slice(data.name.lastIndexOf(" ") + 1),
-        author: "rimalcord",
-        message: (data.body || "New rimalcord update").split("\n")[0]
+        author: "RimalCord",
+        message: (data.body || "New RimalCord update").split("\n")[0]
     }];
 }
 

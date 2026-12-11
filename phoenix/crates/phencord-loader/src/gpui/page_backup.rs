@@ -19,7 +19,7 @@ pub(super) fn render_backup_page(b: &Builder, mut root: RawDiv) -> RawDiv {
     root = b.push_div(
         root,
         b.body_text(
-            "You can import and export your rimalcord settings as a JSON file. This allows you to easily transfer your settings to another device, or recover your settings after reinstalling rimalcord or Discord.",
+            "You can import and export your RimalCord settings as a JSON file. This allows you to easily transfer your settings to another device, or recover your settings after reinstalling RimalCord or Discord.",
         ),
     );
 

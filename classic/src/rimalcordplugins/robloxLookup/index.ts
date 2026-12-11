@@ -60,7 +60,7 @@ export default definePlugin({
                                 ...(user.isBanned ? [{ name: "Status", value: "Banned", inline: true }] : [])
                             ],
                             ...(user.avatar ? { thumbnail: { url: user.avatar, proxyURL: user.avatar, width: 150, height: 150 } } : {}),
-                            footer: { text: "rimalcord · RobloxLookup" }
+                            footer: { text: "RimalCord · RobloxLookup" }
                         } as any
                     ]
                 });

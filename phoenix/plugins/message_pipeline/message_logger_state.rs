@@ -158,6 +158,8 @@ pub(super) struct LoggedMessage {
     pub(super) edits: Vec<EditHistoryEntry>,
     pub(super) attachments: Vec<Value>,
     pub(super) deleted: bool,
+    /// rimalcord: the whole message as Discord sent it, so a delete can be turned into an update
+    pub(super) raw: Value,
 }
 
 #[derive(Default)]

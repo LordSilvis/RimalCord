@@ -45,6 +45,9 @@ pub(super) enum Action {
     OpenExternalUrl(&'static str),
     DismissNotice,
     ToggleSelect(u8),
+    /// rimalcord: our own drawn dropdown (Discord's Select shows "No items to show" on the official build)
+    ToggleSelectId(String),
+    PickSelect(Box<Action>, String),
     FocusInput(InputField),
     FocusPluginSettingText(String, String),
     SelectPluginFilter,

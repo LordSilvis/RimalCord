@@ -378,6 +378,12 @@ pub(super) fn apply_edit(edit: KeyEdit) -> Option<String> {
             // Escape blurred the input: flush any pending debounced config save cleanly.
             crate::gpui::flush_pending_config_save();
         }
+        // rimalcord: redraw once after the key, not inside the key handler. Typing fast used to
+        // rebuild the whole plugin list per key while Windows was still delivering keys, which lagged
+        // and sometimes dropped the redraw, so new letters didn't show up.
+        #[cfg(target_os = "windows")]
+        super::schedule_ui_refresh();
+        #[cfg(not(target_os = "windows"))]
         crate::settings::refresh_cached_ui();
     }
     #[cfg(test)]

@@ -227,6 +227,15 @@ unsafe extern "C" fn select_callback(
         let Some(val) = (unsafe { shared_string_to_str(value) }) else {
             return;
         };
+        apply_select(action, val);
+    });
+    crate::settings::notify_app(app);
+    crate::settings::refresh_window(window);
+}
+
+/// Applies a picked dropdown value. Used by Discord's own Select and by our drawn dropdown.
+pub(super) fn apply_select(action: Action, val: &str) {
+    {
         native_input::blur();
         match action {
             Action::SelectPluginFilter => {
@@ -324,9 +333,7 @@ unsafe extern "C" fn select_callback(
             }
             _ => {}
         }
-    });
-    crate::settings::notify_app(app);
-    crate::settings::refresh_window(window);
+    }
 }
 
 unsafe extern "C" fn button_callback(

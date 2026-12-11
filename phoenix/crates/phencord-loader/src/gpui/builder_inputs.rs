@@ -15,7 +15,42 @@ impl Builder {
     /// Discord Phoenix's ACTUAL NATIVE `Mana::Select` dropdown widget (identical to Language / Voice
     /// dropdowns in Discord Settings: floating popover over content below, blue focus ring, animated
     /// chevron rotation, scrollbar, hover highlights, keyboard navigation, and checkmark).
+    /// rimalcord: Discord's own Select comes up empty ("No items to show") on the official Phoenix
+    /// build, so every dropdown is drawn by us instead, like Vencord's. Same arguments as before.
     pub(super) fn native_select(
+        &self,
+        id: &str,
+        placeholder: &str,
+        selected_value: &str,
+        options: &[(String, String)],
+        action: Action,
+    ) -> Option<RawDiv> {
+        let open = super::state::OPEN_SELECT_ID
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_deref()
+            == Some(id);
+        let label = options
+            .iter()
+            .find(|(v, _)| v == selected_value)
+            .map_or(placeholder, |(_, l)| l.as_str())
+            .to_owned();
+        let rows = options
+            .iter()
+            .map(|(v, l)| {
+                (
+                    l.clone(),
+                    v == selected_value,
+                    Action::PickSelect(Box::new(action.clone()), v.clone()),
+                )
+            })
+            .collect();
+        Some(self.dropdown_with(id, Action::ToggleSelectId(id.to_owned()), open, &label, rows))
+    }
+
+    /// Discord's own `Mana::Select` (kept for later, its layout differs on the official build).
+    #[allow(dead_code)]
+    pub(super) fn mana_select(
         &self,
         id: &str,
         placeholder: &str,
@@ -80,6 +115,17 @@ impl Builder {
         current_label: &str,
         options: Vec<(String, bool, Action)>,
     ) -> RawDiv {
+        self.dropdown_with(id, Action::ToggleSelect(select_id), open, current_label, options)
+    }
+
+    fn dropdown_with(
+        &self,
+        id: &str,
+        toggle: Action,
+        open: bool,
+        current_label: &str,
+        options: Vec<(String, bool, Action)>,
+    ) -> RawDiv {
         let ic = self.sym.icons.as_ref();
         let mut wrap = self.v_stack(6.0);
 
@@ -111,7 +157,7 @@ impl Builder {
                 if open { "⌃" } else { "⌄" },
             ),
         );
-        trigger = self.on_mouse_down_action(trigger, Action::ToggleSelect(select_id));
+        trigger = self.on_mouse_down_action(trigger, toggle);
         wrap = self.push_div(wrap, trigger);
 
         if open {
