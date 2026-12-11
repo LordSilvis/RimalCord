@@ -85,13 +85,20 @@ pub(crate) fn try_handle(raw: &str, proxy: &EventLoopProxy<UiEvent>) -> bool {
                     push(&proxy, serde_json::json!({ "type": "snapshot", "data": s }));
                 }
                 match res {
-                    Ok(msg) => push(
-                        &proxy,
-                        serde_json::json!({
-                            "type": "modal_success", "title": "All gone",
-                            "message": "rimalcord and all of its data are removed. You can delete this installer now.", "extra": msg
-                        }),
-                    ),
+                    Ok(msg) => {
+                        // be honest when something could not be deleted
+                        let (title, text) = if msg.contains("Could not") {
+                            ("Almost gone", "rimalcord is out of Discord, but some files could not be deleted. Restart your PC and press Remove everything again.")
+                        } else if msg.contains("as soon as you close") {
+                            ("All gone", "rimalcord is removed. The last files are deleted once you close this installer.")
+                        } else {
+                            ("All gone", "rimalcord and all of its data are removed. You can delete this installer now.")
+                        };
+                        push(
+                            &proxy,
+                            serde_json::json!({ "type": "modal_success", "title": title, "message": text, "extra": msg }),
+                        );
+                    }
                     Err(e) => push(
                         &proxy,
                         serde_json::json!({ "type": "modal_error", "title": "Remove Failed", "message": format!("{e:#}") }),

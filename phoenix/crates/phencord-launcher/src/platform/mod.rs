@@ -100,8 +100,9 @@ pub fn find_phoenix_app(explicit: Option<PathBuf>) -> Result<PathBuf> {
     {
         let mut candidates = Vec::new();
         if let Some(home) = std::env::var_os("HOME").filter(|h| !h.is_empty()) {
-            candidates
-                .push(PathBuf::from(home).join(".local/opt/discord-phoenix/bin/DiscordDevelopment"));
+            candidates.push(
+                PathBuf::from(home).join(".local/opt/discord-phoenix/bin/DiscordDevelopment"),
+            );
         }
         candidates.push(PathBuf::from("/opt/discord-development/DiscordDevelopment"));
         candidates.push(PathBuf::from("/usr/bin/discord-development"));
@@ -207,10 +208,8 @@ mod tests {
 
     #[test]
     fn launch_with_loader_requires_directory_app_bundle() {
-        let root = std::env::temp_dir().join(format!(
-            "phencord-platform-test-{}",
-            std::process::id()
-        ));
+        let root =
+            std::env::temp_dir().join(format!("phencord-platform-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         let file = root.join("not-a-dir");
@@ -222,4 +221,28 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&root);
     }
+}
+
+/// The loader library next to the launcher (or in its deps folder after a cargo build).
+pub fn resolve_loader_library(explicit: Option<PathBuf>) -> Result<PathBuf> {
+    if let Some(p) = explicit {
+        if p.exists() {
+            return Ok(p);
+        }
+        bail!("loader library not found at {}", p.display());
+    }
+    let lib_name = loader_filename();
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let beside = dir.join(lib_name);
+            if beside.exists() {
+                return Ok(beside);
+            }
+            let deps = dir.join("deps").join(lib_name);
+            if deps.exists() {
+                return Ok(deps);
+            }
+        }
+    }
+    bail!("could not locate {lib_name} beside phencord binary; build workspace first or pass --dylib <path>")
 }

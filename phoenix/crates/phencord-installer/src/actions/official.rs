@@ -69,16 +69,41 @@ fn set_marked(root: &Path, on: bool) {
 
 /// Closes every process of this Discord (main window, tray, helpers) so nothing is half running.
 #[cfg(target_os = "windows")]
-fn close_discord(exe: &Path) {
-    let name = exe.file_name().and_then(|n| n.to_str()).unwrap_or("Discord.exe");
+pub(super) fn close_discord(exe: &Path) {
+    let name = exe
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("Discord.exe");
     let stem = name.trim_end_matches(".exe");
     // only Discord's own processes; other apps also ship an Update.exe, so that one is left alone
-    for image in [name.to_owned(), format!("{stem} Helper*")] {
-        let _ = std::process::Command::new("taskkill")
-            .args(["/F", "/T", "/IM", &image])
-            .output();
+    use std::os::windows::process::CommandExt;
+    const NO_WINDOW: u32 = 0x0800_0000;
+    let running = || {
+        std::process::Command::new("tasklist")
+            .args(["/FI", &format!("IMAGENAME eq {name}"), "/NH"])
+            .creation_flags(NO_WINDOW)
+            .output()
+            .map(|o| {
+                String::from_utf8_lossy(&o.stdout)
+                    .to_ascii_lowercase()
+                    .contains(&name.to_ascii_lowercase())
+            })
+            .unwrap_or(false)
+    };
+    // keep trying until Discord is really gone (it is often still sitting in the tray)
+    for _ in 0..16 {
+        for image in [name.to_owned(), format!("{stem} Helper*")] {
+            let _ = std::process::Command::new("taskkill")
+                .args(["/F", "/T", "/IM", &image])
+                .creation_flags(NO_WINDOW)
+                .output();
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        if !running() {
+            break;
+        }
     }
-    std::thread::sleep(std::time::Duration::from_millis(1200));
+    std::thread::sleep(std::time::Duration::from_millis(700));
 }
 
 /// Older rimalcord versions patched Discord.exe in place. That broke Discord's own Phoenix switch,
@@ -123,7 +148,12 @@ pub(super) fn install_official(
     set_marked(root, true);
     // the extra Phoenix build "Download Phoenix" may have fetched is not needed with the real Discord
     let extra = paths.root.join("phoenix");
-    if extra.is_dir() && paths.root.file_name().is_some_and(|n| n.eq_ignore_ascii_case("RimalcordPhoenix")) {
+    if extra.is_dir()
+        && paths
+            .root
+            .file_name()
+            .is_some_and(|n| n.eq_ignore_ascii_case("RimalcordPhoenix"))
+    {
         let _ = fs::remove_dir_all(&extra);
     }
     // like Vencord: close Discord and open it again, now with rimalcord in it
@@ -160,7 +190,42 @@ pub(super) fn launch_official(root: &Path, safe_mode: bool) -> Result<String> {
         .context("rimalcord launcher not found. Press Install first.")?;
     let root = phencord_common::windows_shell::strip_verbatim_prefix(root);
     let mut cmd = std::process::Command::new(&launcher);
-    cmd.arg(if safe_mode { "safe" } else { "run" }).arg("--app").arg(&root);
-    cmd.spawn().context("Failed to start Discord")?;
+    cmd.arg(if safe_mode { "safe" } else { "run" })
+        .arg("--app")
+        .arg(&root);
+    cmd.env("RIMALCORD_NO_BOX", "1");
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    let mut child = cmd.spawn().context("Failed to start Discord")?;
+    // the launcher closes an open Discord, starts it with rimalcord and checks it stays up,
+    // so wait for its answer instead of guessing
+    for _ in 0..60 {
+        if let Some(status) = child.try_wait()? {
+            if status.success() {
+                return Ok(
+                    "Discord Phoenix is starting with rimalcord. Give it a few seconds.".to_owned(),
+                );
+            }
+            anyhow::bail!(
+                "Discord did not start with rimalcord.\n\n{}",
+                launcher_log_tail()
+            );
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
     Ok("Discord Phoenix is starting with rimalcord. Give it a few seconds.".to_owned())
+}
+
+#[cfg(target_os = "windows")]
+/// The last lines of launcher.log, so the installer can show why starting failed.
+fn launcher_log_tail() -> String {
+    let Ok(paths) = PhencordPaths::resolve() else {
+        return String::new();
+    };
+    let text = std::fs::read_to_string(paths.logs_dir.join("launcher.log")).unwrap_or_default();
+    let lines: Vec<&str> = text.lines().collect();
+    lines[lines.len().saturating_sub(6)..].join("\n")
 }

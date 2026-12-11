@@ -93,7 +93,9 @@ pub fn launch_with_loader(
         .env("PHENCORD_HOME", &paths.root)
         .env("PHENCORD_SAFE_MODE", if safe_mode { "1" } else { "0" });
 
-    let child = cmd.spawn().context("failed to launch Phoenix with LD_PRELOAD")?;
+    let child = cmd
+        .spawn()
+        .context("failed to launch Phoenix with LD_PRELOAD")?;
     println!(
         "Phoenix started (pid={}). Logs: {}",
         child.id(),
@@ -184,6 +186,8 @@ pub fn launch_with_loader(
             data: usize,
         ) -> u32;
         fn ResumeThread(thread: *mut std::ffi::c_void) -> u32;
+        fn WaitForSingleObject(h: *mut std::ffi::c_void, ms: u32) -> u32;
+        fn GetExitCodeProcess(hp: *mut std::ffi::c_void, code: *mut u32) -> i32;
         fn TerminateProcess(hp: *mut std::ffi::c_void, exit_code: u32) -> i32;
         fn CloseHandle(h: *mut std::ffi::c_void) -> i32;
     }
@@ -231,6 +235,11 @@ pub fn launch_with_loader(
     std::env::set_var("PHENCORD_SAFE_MODE", if safe_mode { "1" } else { "0" });
 
     let exe = phencord_common::windows_shell::strip_verbatim_prefix(&resolve_executable(app_path)?);
+    crate::runlog::log(&format!(
+        "starting {} (safe mode: {safe_mode})",
+        exe.display()
+    ));
+    crate::runlog::close_running(&exe);
     if phencord_sigscan::patcher::is_patched(&exe) {
         let child = std::process::Command::new(&exe)
             .env("PHENCORD_HOME", &paths.root)
@@ -249,6 +258,9 @@ pub fn launch_with_loader(
     let app_w = to_wide(exe.as_os_str());
     let dll_w = to_wide(abs_loader.as_os_str());
     let kernel32_w = to_wide(OsStr::new("kernel32.dll"));
+    // start Discord in its own folder, like its own shortcut does
+    let cwd_w = exe.parent().map(|d| to_wide(d.as_os_str()));
+    crate::runlog::log(&format!("loader: {}", abs_loader.display()));
 
     // SAFETY: `StartupInfoW` and `ProcessInformation` are plain Win32 C structs valid when zeroed.
     let mut si: StartupInfoW = unsafe { std::mem::zeroed() };
@@ -266,7 +278,7 @@ pub fn launch_with_loader(
             0,
             CREATE_SUSPENDED,
             ptr::null(),
-            ptr::null(),
+            cwd_w.as_ref().map_or(ptr::null(), |w| w.as_ptr()),
             &si,
             &mut pi,
         )
@@ -328,6 +340,23 @@ pub fn launch_with_loader(
         bail!("QueueUserAPC failed");
     }
     child.resume()?;
+    crate::runlog::log(&format!(
+        "Discord started with rimalcord (pid {})",
+        pi.dw_process_id
+    ));
+
+    // if Discord quits right away it handed over to another copy or crashed: say so instead of
+    // leaving the user with a Discord that has no rimalcord in it
+    // SAFETY: `child.h_process` stays a valid process handle until `child` is dropped below.
+    if unsafe { WaitForSingleObject(child.h_process, 8000) } == 0 {
+        let mut code = 0u32;
+        // SAFETY: same valid handle; `code` is a valid out pointer.
+        unsafe { GetExitCodeProcess(child.h_process, &mut code) };
+        bail!(
+            "Discord closed again right after starting (exit code {code:#x}). If Discord is open, quit it from the tray (right-click the icon next to the clock, Quit Discord) and start rimalcord again."
+        );
+    }
+    crate::runlog::log("Discord is still running after 8 seconds, looks good");
 
     println!(
         "Phoenix started with APC loader injection (pid={}). Logs: {}",

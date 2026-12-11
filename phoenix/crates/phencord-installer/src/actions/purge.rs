@@ -28,14 +28,68 @@ fn remove_dir(p: &Path, log: &mut Vec<String>) {
         log.push(format!("Skipped {} (not a rimalcord folder)", p.display()));
         return;
     }
-    match fs::remove_dir_all(p) {
-        Ok(()) => log.push(format!("Deleted {}", p.display())),
-        Err(e) => log.push(format!("Could not delete {}: {e}", p.display())),
+    // Windows keeps files locked for a moment after a program closes, so try a few times
+    let mut last = None;
+    for _ in 0..6 {
+        match fs::remove_dir_all(p) {
+            Ok(()) => {
+                log.push(format!("Deleted {}", p.display()));
+                return;
+            }
+            Err(e) => last = Some(e),
+        }
+        std::thread::sleep(std::time::Duration::from_millis(600));
     }
+    let err = last.map(|e| e.to_string()).unwrap_or_default();
+    if delete_later(p) {
+        log.push(format!(
+            "{} is still in use, it gets deleted as soon as you close this installer",
+            p.display()
+        ));
+    } else {
+        log.push(format!("Could not delete {}: {err}", p.display()));
+    }
+}
+
+/// Last resort: a hidden helper waits until this installer has closed, then deletes the folder.
+#[cfg(target_os = "windows")]
+fn delete_later(p: &Path) -> bool {
+    use std::os::windows::process::CommandExt;
+    let script = format!("ping -n 4 127.0.0.1 >nul & rmdir /s /q \"{}\"", p.display());
+    std::process::Command::new("cmd")
+        .args(["/C", &script])
+        .creation_flags(0x0800_0000 | 0x0000_0008) // no window, detached
+        .spawn()
+        .is_ok()
+}
+
+#[cfg(not(target_os = "windows"))]
+fn delete_later(_p: &Path) -> bool {
+    false
+}
+
+/// Nothing of ours may still be running while its files get deleted.
+#[cfg(target_os = "windows")]
+fn close_everything() {
+    use std::os::windows::process::CommandExt;
+    for exe in [
+        "Discord.exe",
+        "DiscordPTB.exe",
+        "DiscordCanary.exe",
+        "DiscordDevelopment.exe",
+    ] {
+        super::official::close_discord(Path::new(exe));
+    }
+    let _ = std::process::Command::new("taskkill")
+        .args(["/F", "/IM", "phencord.exe"])
+        .creation_flags(0x0800_0000)
+        .output();
 }
 
 pub fn remove_everything() -> Result<String> {
     let mut log = Vec::new();
+    #[cfg(target_os = "windows")]
+    close_everything();
 
     for inst in find_all_phoenix_installs()
         .into_iter()

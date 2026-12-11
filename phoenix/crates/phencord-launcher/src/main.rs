@@ -1,8 +1,12 @@
 #![cfg_attr(not(target_os = "windows"), forbid(unsafe_code))]
 // rimalcord: started from the Start Menu entry, so no black console window on Windows (release builds)
-#![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
+#![cfg_attr(
+    all(target_os = "windows", not(debug_assertions)),
+    windows_subsystem = "windows"
+)]
 
 mod platform;
+mod runlog;
 
 use std::env;
 use std::fs;
@@ -47,29 +51,6 @@ fn ensure_starter_assets(paths: &PhencordPaths) -> Result<()> {
         fs::write(&glass_path, SAMPLE_GLASS_THEME)?;
     }
     Ok(())
-}
-
-fn resolve_loader_library(explicit: Option<PathBuf>) -> Result<PathBuf> {
-    if let Some(p) = explicit {
-        if p.exists() {
-            return Ok(p);
-        }
-        bail!("loader library not found at {}", p.display());
-    }
-    let lib_name = platform::loader_filename();
-    if let Ok(exe) = env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            let beside = dir.join(lib_name);
-            if beside.exists() {
-                return Ok(beside);
-            }
-            let deps = dir.join("deps").join(lib_name);
-            if deps.exists() {
-                return Ok(deps);
-            }
-        }
-    }
-    bail!("could not locate {lib_name} beside phencord binary; build workspace first or pass --dylib <path>")
 }
 
 fn cmd_check(app_arg: Option<PathBuf>, json_out: bool) -> Result<()> {
@@ -320,7 +301,7 @@ fn cmd_run(app_arg: Option<PathBuf>, dylib_arg: Option<PathBuf>, safe_mode: bool
     let paths = PhencordPaths::resolve()?;
     ensure_starter_assets(&paths)?;
     let app_path = platform::find_phoenix_app(app_arg)?;
-    let loader_lib = resolve_loader_library(dylib_arg)?;
+    let loader_lib = platform::resolve_loader_library(dylib_arg)?;
 
     println!("rimalcord home: {}", paths.root.display());
     println!("Phoenix app:   {}", app_path.display());
@@ -346,9 +327,16 @@ fn cmd_download_phoenix(out_arg: Option<PathBuf>) -> Result<()> {
         &manifest.sha256[..12]
     );
     let dest = out_arg.unwrap_or_else(|| paths.root.join("phoenix"));
-    println!("Downloading, verifying SHA-256, and extracting into {}...", dest.display());
+    println!(
+        "Downloading, verifying SHA-256, and extracting into {}...",
+        dest.display()
+    );
     let installed = download_and_extract_phoenix(&manifest, &dest)?;
-    println!("Discord Phoenix v{} ready at {}", manifest.version, installed.display());
+    println!(
+        "Discord Phoenix v{} ready at {}",
+        manifest.version,
+        installed.display()
+    );
     Ok(())
 }
 
@@ -371,13 +359,7 @@ fn cmd_update(channel_override: Option<&str>) -> Result<()> {
     );
     match check_release(&cfg.updates.github_repo, channel) {
         Ok(rel) => {
-            if is_update_available(
-                CURRENT_VERSION,
-                BUILD_COMMIT,
-                BUILD_CHANNEL,
-                channel,
-                &rel,
-            ) {
+            if is_update_available(CURRENT_VERSION, BUILD_COMMIT, BUILD_CHANNEL, channel, &rel) {
                 println!("New {} release available: {}", channel.label(), rel.version);
                 println!("Release page: {}", rel.html_url);
                 if let Some(asset) = rel.platform_asset_url {
@@ -397,6 +379,14 @@ fn cmd_update(channel_override: Option<&str>) -> Result<()> {
 }
 
 fn main() -> Result<()> {
+    let res = run_cli();
+    if let Err(e) = &res {
+        runlog::report_error(e);
+    }
+    res
+}
+
+fn run_cli() -> Result<()> {
     let args: Vec<String> = env::args().skip(1).collect();
     if args.is_empty() || args[0] == "-h" || args[0] == "--help" {
         print_usage();
@@ -459,7 +449,7 @@ fn main() -> Result<()> {
             let paths = PhencordPaths::resolve()?;
             ensure_starter_assets(&paths)?;
             let app_path = platform::find_phoenix_app(app_arg)?;
-            let loader_lib = resolve_loader_library(dylib_arg)?;
+            let loader_lib = platform::resolve_loader_library(dylib_arg)?;
             let msg = patcher::patch_install(&app_path, &loader_lib)?;
             #[cfg(target_os = "windows")]
             if let Ok(exe_path) = platform::resolve_executable(&app_path) {
@@ -470,7 +460,9 @@ fn main() -> Result<()> {
                     CURRENT_VERSION,
                     self_exe.as_deref(),
                 ) {
-                    eprintln!("Warning: Windows Control Panel/Start Menu registration skipped: {e}");
+                    eprintln!(
+                        "Warning: Windows Control Panel/Start Menu registration skipped: {e}"
+                    );
                 }
             }
             println!("{msg}");
@@ -480,7 +472,10 @@ fn main() -> Result<()> {
             let paths = PhencordPaths::resolve()?;
             let msg = match platform::find_phoenix_app(app_arg) {
                 Ok(app_path) => patcher::unpatch_install(&app_path)?,
-                Err(_) => "Discord Phoenix binary already removed; cleaned up rimalcord registration".to_owned(),
+                Err(_) => {
+                    "Discord Phoenix binary already removed; cleaned up rimalcord registration"
+                        .to_owned()
+                }
             };
             platform::uninstall(&paths)?;
             println!("{msg}");
