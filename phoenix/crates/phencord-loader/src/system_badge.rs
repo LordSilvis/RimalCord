@@ -216,9 +216,28 @@ mod windows {
             if user32.is_null() {
                 return;
             }
-            let addr = GetProcAddress(user32, c"FlashWindowEx".as_ptr()) as usize;
+            let mut addr = GetProcAddress(user32, c"FlashWindowEx".as_ptr()) as usize;
             if addr == 0 {
                 return;
+            }
+            // rimalcord: on current Windows user32!FlashWindowEx is only `jmp [rip+x]` into the real
+            // code, which the hook engine can't move. Follow the jump(s) and hook the real function.
+            for _ in 0..3 {
+                let p = addr as *const u8;
+                let off = if *p == 0xFF && *p.add(1) == 0x25 {
+                    0
+                } else if *p == 0x48 && *p.add(1) == 0xFF && *p.add(2) == 0x25 {
+                    1
+                } else {
+                    break;
+                };
+                let disp = std::ptr::read_unaligned(p.add(off + 2).cast::<i32>());
+                let slot = (addr as isize + off as isize + 6 + disp as isize) as *const usize;
+                let next = std::ptr::read_unaligned(slot);
+                if next == 0 {
+                    break;
+                }
+                addr = next;
             }
             match InlineHook::attach_into(
                 addr,
@@ -230,7 +249,11 @@ mod windows {
                     HOOKED.store(true, Ordering::Release);
                     log::info!("system_badge: lazily hooked user32!FlashWindowEx");
                 }
-                Err(e) => log::warn!("system_badge: failed to hook FlashWindowEx: {e}"),
+                Err(e) => {
+                    // don't try (and log) again on every settings change
+                    HOOKED.store(true, Ordering::Release);
+                    log::warn!("system_badge: failed to hook FlashWindowEx: {e}");
+                }
             }
         }
     }

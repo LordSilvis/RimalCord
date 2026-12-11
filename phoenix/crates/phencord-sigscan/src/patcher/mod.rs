@@ -138,6 +138,11 @@ pub fn resolve_executable(app_path: &Path) -> Result<PathBuf> {
         app_path.join("Contents/MacOS/Discord"),
         app_path.join("Discord Development.app/Contents/MacOS/Discord Development"),
         app_path.join("bin/DiscordDevelopment"),
+        // rimalcord: the Linux builds of Discord Phoenix ship bin/discord-phoenix
+        app_path.join("bin/discord-phoenix"),
+        app_path.join("discord-phoenix"),
+        app_path.join("bin/DiscordPhoenix"),
+        app_path.join("DiscordPhoenix"),
         app_path.join("DiscordDevelopment.exe"),
     ] {
         if c.is_file() {

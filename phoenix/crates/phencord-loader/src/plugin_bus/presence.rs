@@ -280,6 +280,9 @@ pub fn is_observed_gateway_event(event: &str) -> bool {
             | "STREAM_CREATE"
             | "STREAM_DELETE"
             | "PRESENCE_UPDATE"
+            | "READY_SUPPLEMENTAL"
+            | "PRESENCES_REPLACE"
+            | "GUILD_MEMBER_LIST_UPDATE"
             | "TYPING_START"
             | "MESSAGE_DELETE"
             | "MESSAGE_DELETE_BULK"
@@ -394,10 +397,11 @@ pub(super) unsafe extern "C" fn detour_gateway_dispatch(
         let Ok(event) = std::str::from_utf8(ev_bytes) else {
             return;
         };
+        note_event(event);
         if !is_observed_gateway_event(event) {
             return;
         }
-        let max_len = if event == "READY" {
+        let max_len = if event == "READY" || event == "READY_SUPPLEMENTAL" {
             16 * 1024 * 1024
         } else {
             2 * 1024 * 1024
@@ -413,6 +417,17 @@ pub(super) unsafe extern "C" fn detour_gateway_dispatch(
     }));
 }
 
+/// rimalcord: logs the first time each gateway event name passes by, so a log shows which
+/// events reach the plugins on this Discord build.
+fn note_event(event: &str) {
+    static SEEN: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+    let mut seen = SEEN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if seen.len() < 80 && !seen.iter().any(|e| e == event) {
+        seen.push(event.to_owned());
+        log::info!("gateway: first {event} event seen");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -426,3 +441,4 @@ mod tests {
         assert_eq!(buf.len() * std::mem::size_of::<u64>(), RAW_ACTIVITY_STRIDE * 2);
     }
 }
+

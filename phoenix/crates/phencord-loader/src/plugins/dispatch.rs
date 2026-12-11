@@ -6,6 +6,16 @@ use super::api::{self, PluginContext};
 use super::lifecycle::STATE;
 use super::registry::REGISTRY;
 
+/// rimalcord: logs which plugin changed which kind of message, a limited number of times,
+/// so a log shows which plugins really do something.
+fn note_change(kind: &str, plugin: &str) {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static N: AtomicU32 = AtomicU32::new(0);
+    if N.fetch_add(1, Ordering::Relaxed) < 60 {
+        log::info!("plugins: {plugin} changed an {kind} message");
+    }
+}
+
 /// Dispatches an outgoing Discord message JSON object through every currently active subscriber.
 pub fn dispatch_outgoing_message(msg: &mut serde_json::Value) -> bool {
     let (indices, cfg) = {
@@ -22,6 +32,7 @@ pub fn dispatch_outgoing_message(msg: &mut serde_json::Value) -> bool {
         let p = &REGISTRY.plugins[idx];
         let ctx = PluginContext::new(p.spec(), &cfg);
         if p.on_outgoing_message(msg, &ctx) {
+            note_change("outgoing", p.spec().name);
             modified = true;
         }
     }
@@ -44,6 +55,7 @@ pub fn dispatch_edit_message(content: &mut String) -> bool {
         let p = &REGISTRY.plugins[idx];
         let ctx = PluginContext::new(p.spec(), &cfg);
         if p.on_edit_message(content, &ctx) {
+            note_change("edited", p.spec().name);
             modified = true;
         }
     }
@@ -66,6 +78,7 @@ pub fn dispatch_incoming_message(msg: &mut serde_json::Value) -> bool {
         let p = &REGISTRY.plugins[idx];
         let ctx = PluginContext::new(p.spec(), &cfg);
         if p.on_incoming_message(msg, &ctx) {
+            note_change("incoming", p.spec().name);
             modified = true;
         }
     }

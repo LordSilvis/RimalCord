@@ -52,6 +52,7 @@ export const CspPolicies: PolicyMap = {
     "cdn.jsdelivr.net": ImageScriptsAndCssSrc,
 
     "rimals.wtf": ImageAndCssSrc, // rimalcord: its settings card and themes
+    "www.rimals.wtf": ImageAndCssSrc, // rimalcord: rimals.wtf sends everything on to www
     "*.rbxcdn.com": ImageSrc, // rimalcord RobloxLookup avatars
 
     // rimalcord: hosts the equicord plugins need

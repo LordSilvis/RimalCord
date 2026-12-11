@@ -331,7 +331,7 @@ fn message_logger_tracks_edits_deletes_filters_lru_and_css() {
         "edited_timestamp": "2026-05-01T12:00:00.000Z"
     });
     assert!(plugin.on_incoming_message(&mut m1_edit, &ctx));
-    assert_eq!(m1_edit["content"], "~~hello world~~ *(edited)*\nhello rust");
+    assert_eq!(m1_edit["content"], "-# hello world\nhello rust");
     assert!(m1_edit.get("_phencord_message_logger").is_none());
 
     // Delete event -> restores content & attachment.
@@ -342,7 +342,7 @@ fn message_logger_tracks_edits_deletes_filters_lru_and_css() {
         "deleted": true
     });
     assert!(plugin.on_incoming_message(&mut m1_del, &ctx));
-    assert_eq!(m1_del["content"], "[Deleted] hello rust");
+    assert_eq!(m1_del["content"], "hello rust\n-# 🗑️ deleted");
     assert_eq!(m1_del["attachments"].as_array().map(Vec::len), Some(1));
 
     // LRU eviction check (capacity = 2): insert 102 and 103 -> 101 evicted.
@@ -403,7 +403,7 @@ fn message_logger_turns_a_gateway_delete_into_an_update() {
         .expect("known message is kept");
     assert_eq!(event, "MESSAGE_UPDATE");
     assert_eq!(upd["id"], "500");
-    assert!(upd["content"].as_str().unwrap().contains("[Deleted] secret"));
+    assert_eq!(upd["content"], "secret\n-# 🗑️ deleted");
     assert!(upd.get("deleted").is_none());
     // the update coming back in is not logged as an edit, and a second delete is left alone
     let mut back = upd.clone();

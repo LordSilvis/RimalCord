@@ -289,6 +289,26 @@ pub(super) fn dispatch_action(action: Action, window: *mut c_void, app: *mut c_v
         Action::RelaunchDiscord => {
             relaunch_discord();
         }
+        Action::SetAllPlugins(on) => {
+            let mut count = 0usize;
+            mutate_config_and_reload(|cfg| {
+                for spec in crate::plugins::all_native_specs() {
+                    if spec.required
+                        || spec.hidden
+                        || crate::plugins::plugin_support(spec.id)
+                            == crate::plugins::PluginSupport::UnsupportedOnPhoenix
+                    {
+                        continue;
+                    }
+                    cfg.plugins.insert(spec.id.to_owned(), on);
+                    count += 1;
+                }
+            });
+            set_notice(format!(
+                "{count} plugins switched {}. Press Restart at the top so all of them take effect.",
+                if on { "on" } else { "off" }
+            ));
+        }
         Action::ReloadAll => {
             crate::apply_all_user_config(&paths);
             set_notice("Reloaded config, themes, wallpaper, and plugins.");

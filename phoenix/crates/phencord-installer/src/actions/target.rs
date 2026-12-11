@@ -161,9 +161,9 @@ pub fn validate_phoenix_target(app_path: &Path) -> Result<ValidatedPhoenixTarget
 
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        if !matches!(exe_name, "DiscordDevelopment" | "DiscordPhoenix") {
+        if !matches!(exe_name, "DiscordDevelopment" | "DiscordPhoenix" | "discord-phoenix") {
             bail!(
-                "Only DiscordDevelopment / DiscordPhoenix is allowed (got '{}')",
+                "Only discord-phoenix / DiscordDevelopment / DiscordPhoenix is allowed (got '{}')",
                 exe_name
             );
         }
@@ -366,12 +366,20 @@ pub fn find_all_phoenix_installs() -> Vec<DetectedInstall> {
     #[cfg(all(unix, not(target_os = "macos")))]
     {
         if let Some(home) = env::var_os("HOME").filter(|h| !h.is_empty()) {
-            push_if_valid(
-                "Discord Phoenix",
-                PathBuf::from(home).join(".local/opt/discord-phoenix/bin/DiscordDevelopment"),
-                false,
-            );
+            let home = PathBuf::from(home);
+            for rel in [
+                ".local/opt/discord-phoenix/bin/discord-phoenix",
+                ".local/opt/discord-phoenix/bin/DiscordDevelopment",
+                ".local/share/discord-phoenix/bin/discord-phoenix",
+            ] {
+                push_if_valid("Discord Phoenix", home.join(rel), false);
+            }
         }
+        push_if_valid(
+            "Discord Phoenix",
+            PathBuf::from("/opt/discord-phoenix/bin/discord-phoenix"),
+            false,
+        );
         push_if_valid(
             "Discord Development",
             PathBuf::from("/opt/discord-development/DiscordDevelopment"),

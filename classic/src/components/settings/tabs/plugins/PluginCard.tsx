@@ -77,6 +77,12 @@ export function PluginCard({ plugin, disabled, onRestartNeeded, onMouseEnter, on
         }
 
         settings.enabled = !wasEnabled;
+        // rimalcord: say that it worked right away, so nobody waits for a restart prompt that this plugin doesn't need
+        showToast({
+            text: `${plugin.name} is ${wasEnabled ? "off" : "on"} now, no restart needed`,
+            variant: "success",
+            position: "bottom"
+        });
     }
 
     return (

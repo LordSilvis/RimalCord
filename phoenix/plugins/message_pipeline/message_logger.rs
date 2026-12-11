@@ -20,6 +20,8 @@ pub(super) const MESSAGE_LOGGER_MAX_EDITS_PER_MSG: usize = 32;
 const MESSAGE_LOGGER_MAX_ENTRY_BYTES: usize = 4096;
 const MESSAGE_LOGGER_MAX_ATTACHMENTS: usize = 10;
 const MESSAGE_LOGGER_MAX_RENDERED_CHARS: usize = 3500;
+/// the small grey line under a deleted message
+pub(super) const DELETED_NOTE: &str = "-# 🗑️ deleted";
 
 pub(super) struct MessageLoggerPlugin {
     pub(super) state: Mutex<MessageLoggerState>,
@@ -188,18 +190,14 @@ impl NativePlugin for MessageLoggerPlugin {
             drop(st);
 
             let collapse = ctx.bool("collapseDeleted");
-            let safe_restored = escape_logger_markdown(&restored_content);
-            let formatted = if collapse {
-                let body = truncate_chars(
-                    &format!("[Deleted] {safe_restored}"),
-                    MESSAGE_LOGGER_MAX_RENDERED_CHARS.saturating_sub(4),
-                );
-                format!("||{body}||")
+            // rimalcord: like Vencord, the message stays as it was with a small "deleted" note under it
+            // (Phoenix can't colour it red, so the note is Discord's small grey -# text)
+            let body = truncate_chars(&restored_content, MESSAGE_LOGGER_MAX_RENDERED_CHARS.saturating_sub(24));
+            let body = if collapse && !body.is_empty() { format!("||{}||", escape_logger_markdown(&body)) } else { body };
+            let formatted = if body.is_empty() {
+                DELETED_NOTE.to_owned()
             } else {
-                truncate_chars(
-                    &format!("[Deleted] {safe_restored}"),
-                    MESSAGE_LOGGER_MAX_RENDERED_CHARS,
-                )
+                format!("{body}\n{DELETED_NOTE}")
             };
 
             let Some(obj) = msg.as_object_mut() else {
@@ -233,7 +231,8 @@ impl NativePlugin for MessageLoggerPlugin {
                 return false;
             }
             if existing.latest_content != incoming_content {
-                if !ctx.bool("logEdits") {
+                // rimalcord: never put history into your own messages, or it would land in the edit box
+                if !ctx.bool("logEdits") || is_msg_self(msg, None) {
                     existing.latest_content = incoming_content;
                     st.touch(&id);
                     return false;
@@ -270,9 +269,14 @@ impl NativePlugin for MessageLoggerPlugin {
                 };
                 if inline {
                     let mut rendered = String::new();
+                    // rimalcord: like Vencord, older versions sit above the new text, small and grey
                     for edit in &edits_clone {
-                        let escaped = escape_logger_markdown(&edit.content);
-                        let line = format!("~~{escaped}~~ *(edited)*\n");
+                        let line = edit
+                            .content
+                            .lines()
+                            .filter(|l| !l.trim().is_empty())
+                            .map(|l| format!("-# {l}\n"))
+                            .collect::<String>();
                         if rendered.chars().count() + line.chars().count()
                             > MESSAGE_LOGGER_MAX_RENDERED_CHARS
                         {

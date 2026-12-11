@@ -43,8 +43,9 @@ import { openPlayground } from "./playground";
 import { WindowsMaterialSettings } from "./WindowsMaterialSettings";
 
 // rimalcord: the rimals card uses the old rimals logo and block city from rimals.wtf
-const RIMALS_LOGO = "https://rimals.wtf/rimals/r.png";
-const RIMALS_CITY = "https://rimals.wtf/rimals/city.webp";
+// served under /api/rimalcord/ on www, so neither the redirect nor the bot check gets in the way
+const RIMALS_LOGO = "https://www.rimals.wtf/api/rimalcord/r.png";
+const RIMALS_CITY = "https://www.rimals.wtf/api/rimalcord/city.jpg";
 const COZY_CONTRIB_IMAGE = "https://cdn.discordapp.com/emojis/1026533070955872337.png";
 const CONTRIB_BACKGROUND_IMAGE = "https://media.discordapp.net/stickers/1311070166481895484.png?size=2048";
 

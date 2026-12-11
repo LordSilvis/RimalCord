@@ -1,0 +1,96 @@
+name: RimalCord for Phoenix (Sunbird engine)
+
+# RimalCord's Phoenix runtime built on Sunbird (sunbird/, EUPL-1.2).
+# Push a tag like `sb-v1` to build the Windows launcher and loader and publish them
+# as a prerelease (so it never becomes "latest" for the Phencord-based builds).
+# rimals.wtf/api/rimalcord/sb/ serves the newest `sb-v*` release to the launcher.
+
+on:
+  push:
+    tags: ["sb-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    continue-on-error: ${{ matrix.arch == 'aarch64' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rust nightly (Sunbird uses the newest Rust)
+        shell: bash
+        run: |
+          rustup toolchain install nightly --profile minimal --target ${{ matrix.arch }}-pc-windows-msvc
+      - name: clang-cl on PATH (ShadowHook needs it)
+        shell: bash
+        run: echo "C:\\Program Files\\LLVM\\bin" >> "$GITHUB_PATH"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: sunbird
+          key: ${{ matrix.arch }}
+      - name: Build loader and launcher
+        working-directory: sunbird
+        shell: bash
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo +nightly build --release -p phoenix-loader -p phoenix-inject --target ${{ matrix.arch }}-pc-windows-msvc
+      - name: Collect
+        shell: bash
+        run: |
+          d=sunbird/target/${{ matrix.arch }}-pc-windows-msvc/release
+          mkdir -p out
+          cp "$d/phoenix.dll" "out/phoenix-windows-${{ matrix.arch }}.dll"
+          cp "$d/phoenix-inject.exe" "out/sunbird-windows-${{ matrix.arch }}.exe"
+          cp "$d/phoenix-inject.exe" "out/RimalCord-Phoenix-windows-${{ matrix.arch }}.exe"
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sb-windows-${{ matrix.arch }}
+          path: out/*
+
+  publish:
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sb-windows-*
+          path: out
+          merge-multiple: true
+      - name: sb-version.json (loader version and CRC-32s for the launcher)
+        run: |
+          python3 - <<'EOF'
+          import json, os, re, zlib
+          out = "out"
+          names = sorted(os.listdir(out))
+          crc = lambda n: zlib.crc32(open(os.path.join(out, n), "rb").read()) & 0xFFFFFFFF
+          dll = open(os.path.join(out, "phoenix-windows-x86_64.dll"), "rb").read()
+          m = re.search(rb"phoenix-version:([\w.-]+);", dll)
+          loader = m.group(1).decode() if m else "0"
+          data = {
+              "loader": loader,
+              "loader_crcs": {n: crc(n) for n in names if n.startswith("phoenix-windows-")},
+              "launcher_crcs": {n: crc(n) for n in names if n.startswith("sunbird-windows-")},
+          }
+          json.dump(data, open(os.path.join(out, "sb-version.json"), "w"), indent=2)
+          print(json.dumps(data, indent=2))
+          EOF
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then tag="sb-manual-${GITHUB_RUN_NUMBER}"; fi
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --target "${GITHUB_SHA}" \
+            --title "RimalCord for Phoenix (Sunbird engine) ${tag#sb-}" \
+            --notes "RimalCord's Phoenix runtime on the Sunbird engine. Start RimalCord-Phoenix-windows-x86_64.exe once; it installs itself and adds Start Menu shortcuts."
+          gh release upload "$tag" out/* --clobber

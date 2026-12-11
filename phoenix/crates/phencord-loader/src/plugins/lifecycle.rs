@@ -120,6 +120,11 @@ fn init_at_boot_locked(cfg: &PhencordConfig) {
         crate::plugin_bus::ensure_caps(total_bus_caps);
     }
 
+    {
+        let mut names: Vec<&str> = desired.iter().copied().collect();
+        names.sort_unstable();
+        log::info!("plugins: switched on: {}", names.join(", "));
+    }
     let total = REGISTRY.plugins.len() + 1;
     let enabled_total = desired.len() + usize::from(cfg.fake_nitro.enabled);
     log::info!(
@@ -269,6 +274,21 @@ pub fn needs_restart(cfg: &PhencordConfig) -> bool {
         }
     }
     false
+}
+
+/// rimalcord: like Vencord, any plugin switched on or off since Discord started asks for a restart.
+/// Hooks are put in place at start-up, so a restart is the sure way for a change to take effect.
+pub fn changed_since_boot(cfg: &PhencordConfig) -> bool {
+    let Ok(st) = STATE.read() else {
+        return false;
+    };
+    if !st.boot_initialized {
+        return false;
+    }
+    REGISTRY.plugins.iter().any(|p| {
+        let spec = p.spec();
+        !spec.required && !spec.hidden && is_enabled(cfg, spec) != st.boot_enabled.contains(spec.id)
+    })
 }
 
 #[cfg(test)]

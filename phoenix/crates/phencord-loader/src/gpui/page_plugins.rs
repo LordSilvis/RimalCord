@@ -19,7 +19,7 @@ use super::state::{
 use super::style::{BtnSize, BtnVariant};
 
 fn plugins_restart_required(cfg: &PhencordConfig) -> bool {
-    crate::plugins::needs_restart(cfg)
+    crate::plugins::needs_restart(cfg) || crate::plugins::changed_since_boot(cfg)
 }
 
 pub(super) fn render_plugins_page(b: &Builder, mut root: RawDiv, cfg: &PhencordConfig) -> RawDiv {
@@ -60,6 +60,28 @@ pub(super) fn render_plugins_page(b: &Builder, mut root: RawDiv, cfg: &PhencordC
     let mut info_actions = b.style_div(b.h_row_auto(6.0, false), |s| {
         s.flex_shrink(0.0);
     });
+    info_actions = b.push_button(
+        info_actions,
+        b.button_with_icon(
+            "pc-pl-all-on",
+            "All on",
+            ic.map(|i| i.check),
+            BtnVariant::Secondary,
+            BtnSize::Sm,
+            Action::SetAllPlugins(true),
+        ),
+    );
+    info_actions = b.push_button(
+        info_actions,
+        b.button_with_icon(
+            "pc-pl-all-off",
+            "All off",
+            ic.map(|i| i.close),
+            BtnVariant::Secondary,
+            BtnSize::Sm,
+            Action::SetAllPlugins(false),
+        ),
+    );
     info_actions = b.push_button(
         info_actions,
         b.button_with_icon(

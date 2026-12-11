@@ -112,9 +112,11 @@ static PLATFORM_PRESENCE_CACHE: LazyLock<RwLock<BTreeMap<String, UserClientPlatf
     LazyLock::new(|| RwLock::new(BTreeMap::new()));
 
 fn parse_client_platforms(presence: &Value) -> Option<(String, UserClientPlatforms)> {
+    // READY_SUPPLEMENTAL and the member list send `user_id` instead of a `user` object
     let uid = presence
         .get("user")
         .and_then(|u| u.get("id"))
+        .or_else(|| presence.get("user_id"))
         .and_then(|v| {
             v.as_str()
                 .map(str::to_owned)
@@ -151,6 +153,53 @@ impl NativePlugin for PlatformIndicatorsPlugin {
     }
 
     fn on_gateway_event(&self, event: &str, data: &Value, _ctx: &PluginContext<'_>) {
+        // rimalcord: most presences come in these, not in READY (that only has a few)
+        let mut many: Vec<&Value> = Vec::new();
+        match event {
+            "READY_SUPPLEMENTAL" => {
+                if let Some(mp) = data.get("merged_presences") {
+                    if let Some(f) = mp.get("friends").and_then(Value::as_array) {
+                        many.extend(f);
+                    }
+                    if let Some(gs) = mp.get("guilds").and_then(Value::as_array) {
+                        for g in gs.iter().filter_map(Value::as_array) {
+                            many.extend(g);
+                        }
+                    }
+                }
+            }
+            "PRESENCES_REPLACE" => {
+                if let Some(arr) = data.as_array() {
+                    many.extend(arr);
+                }
+            }
+            "GUILD_MEMBER_LIST_UPDATE" => {
+                for op in data.get("ops").and_then(Value::as_array).into_iter().flatten() {
+                    let items = op.get("items").and_then(Value::as_array);
+                    let one = op.get("item").into_iter();
+                    for it in items.into_iter().flatten().chain(one) {
+                        if let Some(p) = it.get("member").and_then(|m| m.get("presence")) {
+                            many.push(p);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        if !many.is_empty() {
+            let mut cache = PLATFORM_PRESENCE_CACHE
+                .write()
+                .unwrap_or_else(PoisonError::into_inner);
+            for p in many {
+                if let Some((uid, plats)) = parse_client_platforms(p) {
+                    if cache.len() >= MAX_CACHE_ENTRIES && !cache.contains_key(&uid) {
+                        break;
+                    }
+                    cache.insert(uid, plats);
+                }
+            }
+            return;
+        }
         match event {
             "READY" => {
                 if let Some(presences) = data.get("presences").and_then(Value::as_array) {

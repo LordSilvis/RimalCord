@@ -111,6 +111,15 @@ unsafe extern "C" fn switch_callback(
                 mutate_config_and_reload(|cfg| {
                     cfg.plugins.insert(plugin_id.clone(), on);
                 });
+                // like Vencord: tell right away that Discord needs a restart for this
+                let changed = PhencordPaths::resolve()
+                    .is_ok_and(|p| crate::plugins::changed_since_boot(&super::cache::cached_config(&p)));
+                if changed {
+                    set_notice(format!(
+                        "Restart required: {plugin_id} is switched {} after a restart. Press Restart at the top of the Plugins page.",
+                        if on { "on" } else { "off" }
+                    ));
+                }
             }
             Action::TogglePluginSettingBool(plugin_id, key) => {
                 mutate_config_and_reload(|cfg| {

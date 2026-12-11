@@ -12,11 +12,6 @@ function autoPick() {
   if (snapshot.installs.length === 0 && classicSnapshot.installs.length > 0) setMode('classic');
 }
 
-// your real Discord with Phoenix switched on was found: no need to download an extra Phoenix build
-function hasRealPhoenix() {
-  return (snapshot?.installs || []).some((i) => !i.is_managed && String(i.label).includes('(Phoenix '));
-}
-
 function currentInstalls() {
   return (mode === 'classic' ? classicSnapshot?.installs : snapshot?.installs) || [];
 }
@@ -229,7 +224,7 @@ window.__phencordEvent = function(evt) {
     if (mode === 'phoenix' && snapshot.installs.length > 0 && selectedIdx > snapshot.installs.length) {
       selectedIdx = 0;
     }
-    document.getElementById('phoenixBtn').style.display = mode === 'classic' || hasRealPhoenix() ? 'none' : '';
+    document.getElementById('phoenixBtn').style.display = mode === 'classic' ? 'none' : '';
     renderList();
     autoPick();
     return;
@@ -358,7 +353,7 @@ function setMode(next) {
   document.getElementById('tabClassic').classList.toggle('active', classic);
   document.getElementById('modeChip').textContent = classic ? 'Classic Discord' : 'Discord Phoenix';
   document.getElementById('cardTitle').textContent = classic ? 'Select a Discord Install' : 'Select a Discord Phoenix Install';
-  document.getElementById('phoenixBtn').style.display = classic || hasRealPhoenix() ? 'none' : '';
+  document.getElementById('phoenixBtn').style.display = classic ? 'none' : '';
   document.body.classList.toggle('classic', classic);
   if (classic) send({ action: 'classic_init' });
   renderList();
