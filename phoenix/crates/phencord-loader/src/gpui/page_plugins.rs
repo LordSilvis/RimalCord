@@ -49,7 +49,8 @@ pub(super) fn render_plugins_page(b: &Builder, mut root: RawDiv, cfg: &PhencordC
     // 1. Compact Plugin Management info row (matches Vencord top card: charcoal #111214, soft border, compact padding)
     let ic = b.sym.icons.as_ref();
     let mut info = b.card(4.0, 12.0, 14.0, b.pal.card_bg, b.pal.card_border);
-    let mut info_top = b.h_row(8.0, true, false);
+    // rimalcord: wraps, so the four buttons drop under the text instead of running out of the card
+    let mut info_top = b.h_row(8.0, true, true);
     let mut info_text = b.v_stack(3.0);
     info_text = b.push_div(info_text, b.card_title("Plugin Management"));
     info_text = b.push_div(

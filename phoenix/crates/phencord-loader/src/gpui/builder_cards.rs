@@ -30,16 +30,28 @@ impl Builder {
         self.push_str(d, text)
     }
 
+    /// rimalcord: headings like RimalCord classic and rimals.wtf, bold with a short Rimals-blue line under them
+    fn underlined(&self, text: RawDiv, bar_w: f32, bar_h: f32) -> RawDiv {
+        let mut col = self.style_div(self.flex_col(self.flex(self.raw_div())), |s| s.gap(4.0, 4.0));
+        col = self.push_div(col, text);
+        let bar = self.style_div(self.raw_div(), |s| {
+            s.size(gpui_px(bar_w), gpui_px(bar_h));
+            s.corner_radii(bar_h, bar_h, bar_h, bar_h);
+            s.bg(super::style::TAB_ACTIVE_LINE);
+        });
+        self.push_div(col, bar)
+    }
+
     pub(super) fn major_heading(&self, title: &str) -> RawDiv {
-        self.text_line(title, 19.0, Some(700.0), self.pal.text_strong)
+        self.underlined(self.text_line(title, 20.0, Some(800.0), self.pal.text_strong), 56.0, 4.0)
     }
 
     pub(super) fn section_heading(&self, title: &str) -> RawDiv {
-        self.text_line(title, 15.5, Some(600.0), self.pal.text_strong)
+        self.underlined(self.text_line(title, 15.5, Some(700.0), self.pal.text_strong), 32.0, 3.0)
     }
 
     pub(super) fn card_title(&self, title: &str) -> RawDiv {
-        self.text_line(title, 15.0, Some(600.0), self.pal.text_strong)
+        self.text_line(title, 15.0, Some(700.0), self.pal.text_strong)
     }
 
     pub(super) fn body_text(&self, text: &str) -> RawDiv {
@@ -75,7 +87,8 @@ impl Builder {
         self.style_div(d, |s| {
             s.padding(pad_v, pad_h, pad_v, pad_h);
             s.border_widths(1.0, 1.0, 1.0, 1.0);
-            s.corner_radii(8.0, 8.0, 8.0, 8.0);
+            // rimalcord: square-ish corners like the old Rimals site (and RimalCord classic)
+            s.corner_radii(3.0, 3.0, 3.0, 3.0);
             s.bg(bg);
             s.border_color(border);
         })
@@ -90,7 +103,7 @@ impl Builder {
         self.style_div(d, |s| {
             s.padding(20.0, 22.0, 20.0, 22.0);
             s.border_widths(1.0, 1.0, 1.0, 1.0);
-            s.corner_radii(12.0, 12.0, 12.0, 12.0);
+            s.corner_radii(4.0, 4.0, 4.0, 4.0);
             s.bg(self.pal.modal_bg);
             s.border_color(self.pal.modal_border);
         })
@@ -336,6 +349,16 @@ impl Builder {
         error: Option<&str>,
     ) -> RawDiv {
         let mut card = self.card(8.0, 14.0, 12.0, self.pal.card_bg, self.pal.card_border);
+        // rimalcord: a Rimals-blue line along the top of every plugin card, like RimalCord classic
+        let bar = self.style_div(self.raw_div(), |s| {
+            // no width: the column stretches it, and the negative margins pull it to the card's edges
+            s.margin(-14.0, -12.0, 5.0, -12.0);
+            s.min_height(gpui_px(3.0));
+            s.flex_shrink(0.0);
+            s.corner_radii(3.0, 3.0, 0.0, 0.0);
+            s.bg(super::style::TAB_ACTIVE_LINE);
+        });
+        card = self.push_div(card, bar);
 
         let mut top = self.h_row(8.0, true, false);
         let title_div = self.style_div(
