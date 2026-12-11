@@ -115,26 +115,10 @@ pub fn find_phoenix_app(explicit: Option<PathBuf>) -> Result<PathBuf> {
     }
 }
 
+/// Same lookup as the patcher, so the official Discord folder (with its phoenix-<version>
+/// subfolder) works here too. Two copies of this used to drift apart.
 pub fn resolve_executable(app_path: &Path) -> Result<PathBuf> {
-    if app_path.is_file() {
-        return Ok(app_path.to_path_buf());
-    }
-    let candidates = [
-        app_path.join("Contents/MacOS/Discord Development"),
-        app_path.join("Contents/MacOS/Discord"),
-        app_path.join("Discord Development.app/Contents/MacOS/Discord Development"),
-        app_path.join("bin/DiscordDevelopment"),
-        app_path.join("DiscordDevelopment.exe"),
-    ];
-    for c in candidates {
-        if c.is_file() {
-            return Ok(c);
-        }
-    }
-    bail!(
-        "could not locate main executable inside {}",
-        app_path.display()
-    )
+    phencord_sigscan::patcher::resolve_executable(app_path)
 }
 
 #[cfg(target_os = "macos")]
