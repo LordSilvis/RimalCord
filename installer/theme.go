@@ -24,44 +24,46 @@ var interRegularBytes []byte
 //go:embed fonts/Inter-SemiBold.ttf
 var interSemiBoldBytes []byte
 
-// Vencord.dev dark theme palette (Gruvbox Material Dark)
-// Directly matched to https://vencord.dev CSS custom properties.
+// rimalcord: the old (2016) rimals website, light grey, white panels, that blue and the green buttons
 var (
 	// Backgrounds
-	ThemeBgDim         = color.RGBA{0x14, 0x16, 0x17, 0xff} // --dark-bgDim: #141617
-	ThemeBg0           = color.RGBA{0x1d, 0x20, 0x21, 0xff} // --dark-bg0: #1d2021
-	ThemeBg1           = color.RGBA{0x28, 0x28, 0x28, 0xff} // --dark-bg1: #282828
-	ThemeBgCurrentWord = color.RGBA{0x32, 0x30, 0x2f, 0xff} // --dark-bgCurrentWord: #32302f
-	ThemeBg3           = color.RGBA{0x3c, 0x38, 0x36, 0xff} // --dark-bg3 / --dark-bg4: #3c3836
-	ThemeBg5           = color.RGBA{0x50, 0x49, 0x44, 0xff} // --dark-bg5: #504944
+	ThemeBgDim         = color.RGBA{0xe3, 0xe3, 0xe3, 0xff} // page edge
+	ThemeBg0           = color.RGBA{0xf2, 0xf2, 0xf2, 0xff} // page
+	ThemeBg1           = color.RGBA{0xff, 0xff, 0xff, 0xff} // panels
+	ThemeBgCurrentWord = color.RGBA{0xe5, 0xf5, 0xff, 0xff} // hover / selected row
+	ThemeBg3           = color.RGBA{0xe3, 0xe3, 0xe3, 0xff} // lines, quiet buttons
+	ThemeBg5           = color.RGBA{0xb8, 0xb8, 0xb8, 0xff} // borders
 
-	// Subtle tinted surface backgrounds for callouts & states
-	ThemeBgVisualYellow = color.RGBA{0x47, 0x3c, 0x29, 0xff} // --dark-bgVisualYellow: #473c29
-	ThemeBgVisualGreen  = color.RGBA{0x33, 0x3e, 0x34, 0xff} // --dark-bgVisualGreen: #333e34
-	ThemeBgVisualBlue   = color.RGBA{0x2e, 0x3b, 0x3b, 0xff} // --dark-bgVisualBlue: #2e3b3b
-	ThemeBgVisualRed    = color.RGBA{0x44, 0x2e, 0x2d, 0xff} // --dark-bgVisualRed: #442e2d
+	// Light tinted callouts
+	ThemeBgVisualYellow = color.RGBA{0xff, 0xf4, 0xe5, 0xff}
+	ThemeBgVisualGreen  = color.RGBA{0xe6, 0xf8, 0xee, 0xff}
+	ThemeBgVisualBlue   = color.RGBA{0xe5, 0xf5, 0xff, 0xff}
+	ThemeBgVisualRed    = color.RGBA{0xfd, 0xe8, 0xe7, 0xff}
 
-	// Foregrounds & neutrals
-	ThemeFg0       = color.RGBA{0xd4, 0xbe, 0x98, 0xff} // --dark-fg0: #d4be98
-	ThemeFg1       = color.RGBA{0xdd, 0xc7, 0xa0, 0xff} // --dark-fg1: #ddc7a0
-	ThemeFg0Muted  = color.RGBA{0xd4, 0xbe, 0x98, 0x66} // --dark-fg0-muted: #d4be9866
-	ThemeFg0Muted2 = color.RGBA{0xd4, 0xbe, 0x98, 0x25} // --dark-fg0-muted2: #d4be9825
-	ThemeGrey0     = color.RGBA{0x7c, 0x6f, 0x64, 0xff} // --dark-grey0: #7c6f64
-	ThemeGrey1     = color.RGBA{0x91, 0x82, 0x74, 0xff} // --dark-grey1: #918274
-	ThemeGrey2     = color.RGBA{0xa7, 0x9a, 0x83, 0xff} // --dark-grey2: #a79a83
+	// Text & neutrals
+	ThemeFg0       = color.RGBA{0x19, 0x19, 0x19, 0xff}
+	ThemeFg1       = color.RGBA{0x19, 0x19, 0x19, 0xff}
+	ThemeFg0Muted  = color.RGBA{0x19, 0x19, 0x19, 0x40}
+	ThemeFg0Muted2 = color.RGBA{0x19, 0x19, 0x19, 0x18}
+	ThemeGrey0     = color.RGBA{0xb8, 0xb8, 0xb8, 0xff}
+	ThemeGrey1     = color.RGBA{0x9a, 0x9a, 0x9a, 0xff}
+	ThemeGrey2     = color.RGBA{0x75, 0x75, 0x75, 0xff}
 
-	// Accents
-	ThemeAccentPurple = color.RGBA{0xd3, 0x86, 0x9b, 0xff} // --dark-accentPurple: #d3869b
-	ThemeAccentRed    = color.RGBA{0xea, 0x69, 0x62, 0xff} // --dark-accentRed: #ea6962
-	ThemeAccentOrange = color.RGBA{0xe7, 0x8a, 0x4f, 0xff} // --dark-accentOrange: #e78a4f
-	ThemeAccentYellow = color.RGBA{0xd8, 0xa6, 0x56, 0xff} // --dark-accentYellow: #d8a656
-	ThemeAccentGreen  = color.RGBA{0xa8, 0xb6, 0x65, 0xff} // --dark-accentGreen: #a8b665
-	ThemeAccentAqua   = color.RGBA{0x89, 0xb4, 0x81, 0xff} // --dark-accentAqua: #89b481
-	ThemeAccentBlue   = color.RGBA{0x7c, 0xae, 0xa3, 0xff} // --dark-accentBlue: #7caea3
+	// Accents (the old site's colours)
+	ThemeAccentPurple = color.RGBA{0x00, 0xa2, 0xff, 0xff} // titles & links: rimals blue
+	ThemeAccentRed    = color.RGBA{0xe2, 0x23, 0x1a, 0xff}
+	ThemeAccentOrange = color.RGBA{0xf6, 0x88, 0x02, 0xff}
+	ThemeAccentYellow = color.RGBA{0xf2, 0xa9, 0x00, 0xff}
+	ThemeAccentGreen  = color.RGBA{0x02, 0xb7, 0x57, 0xff}
+	ThemeAccentAqua   = color.RGBA{0x00, 0xb8, 0xa9, 0xff}
+	ThemeAccentBlue   = color.RGBA{0x00, 0xa2, 0xff, 0xff}
 
-	// Derived overlay & state colors
-	ThemeModalDimBg = color.RGBA{0x14, 0x16, 0x17, 0xc0}
-	ThemeSelection  = color.RGBA{0xd3, 0x86, 0x9b, 0x4d}
+	// Overlays
+	ThemeModalDimBg = color.RGBA{0x00, 0x00, 0x00, 0x73}
+	ThemeSelection  = color.RGBA{0x00, 0xa2, 0xff, 0x4d}
+
+	// text on the coloured buttons
+	themeOnAccent = color.RGBA{0xff, 0xff, 0xff, 0xff}
 )
 
 const (
@@ -264,9 +266,9 @@ func applyTheme(w *g.MasterWindow) {
 // Returns the number of pushed style vars to pass to g.PopStyleV.
 func pushGlobalStyleVars() int {
 	imgui.PushStyleVarFloat(imgui.StyleVarWindowRounding, 0)
-	imgui.PushStyleVarFloat(imgui.StyleVarChildRounding, scaled(14))
-	imgui.PushStyleVarFloat(imgui.StyleVarPopupRounding, scaled(12))
-	imgui.PushStyleVarFloat(imgui.StyleVarFrameRounding, scaled(10))
+	imgui.PushStyleVarFloat(imgui.StyleVarChildRounding, scaled(4))
+	imgui.PushStyleVarFloat(imgui.StyleVarPopupRounding, scaled(4))
+	imgui.PushStyleVarFloat(imgui.StyleVarFrameRounding, scaled(4))
 	imgui.PushStyleVarFloat(imgui.StyleVarGrabRounding, scaled(8))
 	imgui.PushStyleVarFloat(imgui.StyleVarScrollbarRounding, scaled(8))
 	imgui.PushStyleVarFloat(imgui.StyleVarScrollbarSize, scaled(10))
@@ -291,8 +293,8 @@ func accentButton(label string, accent color.RGBA, width, height float32, disabl
 		SetColor(g.StyleColorButton, accent).
 		SetColor(g.StyleColorButtonHovered, accentHover(accent)).
 		SetColor(g.StyleColorButtonActive, accentActive(accent)).
-		SetColor(g.StyleColorText, ThemeBg0).
-		SetStyleFloat(g.StyleVarFrameRounding, scaled(10)).
+		SetColor(g.StyleColorText, themeOnAccent).
+		SetStyleFloat(g.StyleVarFrameRounding, scaled(4)).
 		SetStyleFloat(g.StyleVarFrameBorderSize, 0).
 		SetDisabled(disabled).
 		To(widgets...)
@@ -315,7 +317,7 @@ func secondaryButton(label string, width, height float32, disabled bool, tip str
 		SetColor(g.StyleColorButtonActive, ThemeBgCurrentWord).
 		SetColor(g.StyleColorBorder, ThemeFg0Muted).
 		SetColor(g.StyleColorText, ThemeFg0).
-		SetStyleFloat(g.StyleVarFrameRounding, scaled(10)).
+		SetStyleFloat(g.StyleVarFrameRounding, scaled(4)).
 		SetStyleFloat(g.StyleVarFrameBorderSize, 1.5).
 		SetDisabled(disabled).
 		To(widgets...)
@@ -330,7 +332,7 @@ func buildInlineActionLink(label, tip string, padX, padY float32, onClick func()
 		SetColor(g.StyleColorButtonHovered, withAlpha(ThemeAccentBlue, 0x28)).
 		SetColor(g.StyleColorButtonActive, withAlpha(ThemeAccentBlue, 0x40)).
 		SetColor(g.StyleColorText, ThemeAccentBlue).
-		SetStyleFloat(g.StyleVarFrameRounding, scaled(6)).
+		SetStyleFloat(g.StyleVarFrameRounding, scaled(4)).
 		SetStyleFloat(g.StyleVarFrameBorderSize, 0).
 		SetStyle(g.StyleVarFramePadding, padX, padY).
 		To(g.Custom(func() {

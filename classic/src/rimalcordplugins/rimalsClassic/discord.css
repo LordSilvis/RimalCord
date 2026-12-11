@@ -1,0 +1,47 @@
+/* rimalcord: all of discord in the Classic 2016 look (the light rimals theme + the old site's font and corners) */
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;900&display=swap");
+
+:root, .theme-dark, .theme-darker, .theme-midnight, .theme-light, .visual-refresh {
+    --font-primary: "Source Sans 3", sans-serif;
+    --font-display: "Source Sans 3", sans-serif;
+    --background-primary: #f7f8f9;
+    --background-secondary: #e9ecef;
+    --background-secondary-alt: #d8dde3;
+    --background-tertiary: #d8dde3;
+    --background-floating: #ffffff;
+    --background-base-low: #f7f8f9;
+    --background-base-lower: #e9ecef;
+    --background-base-lowest: #d8dde3;
+    --background-surface-high: #ffffff;
+    --background-surface-higher: #ffffff;
+    --background-surface-highest: #ffffff;
+    --bg-base-primary: #f7f8f9;
+    --bg-base-secondary: #e9ecef;
+    --bg-base-tertiary: #d8dde3;
+    --bg-overlay-chat: #f7f8f9;
+    --chat-background-default: #ffffff;
+    --channeltextarea-background: #ffffff;
+    --modal-background: #f7f8f9;
+    --modal-footer-background: #e9ecef;
+    --background-mentioned: #fff4d6;
+    --background-mentioned-hover: #ffecbf;
+    --text-normal: #191919;
+    --text-default: #191919;
+    --header-primary: #191919;
+    --header-secondary: #6b6f76;
+    --text-muted: #6b6f76;
+    --channels-default: #6b6f76;
+    --interactive-normal: #6b6f76;
+    --interactive-hover: #191919;
+    --interactive-active: #191919;
+    --brand-500: #00a2ff;
+    --brand-560: #0093e6;
+    --brand-experiment: #00a2ff;
+    --text-link: #00a2ff;
+    --control-brand-foreground: #00a2ff;
+    --info-mention-border: #00a2ff;
+}
+
+img[class*="avatar"], [class*="avatar"] img {
+    border-radius: 4px !important;
+}

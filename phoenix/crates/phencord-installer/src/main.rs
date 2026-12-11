@@ -28,6 +28,20 @@ const INSTALLER_HTML: &str = include_str!("installer.html");
 const INSTALLER_CSS: &str = include_str!("installer.css");
 const INSTALLER_JS: &str = include_str!("installer.js");
 const ICON_128_PNG: &[u8] = include_bytes!("../../../assets/phencord-128.png");
+// rimalcord: the old rimals website look (logo, block city, its font), all built in so the installer works offline
+const RC_WORDMARK_PNG: &[u8] = include_bytes!("../../../assets/rimals/wordmark.png");
+const RC_R_PNG: &[u8] = include_bytes!("../../../assets/rimals/r.png");
+const RC_CITY_JPG: &[u8] = include_bytes!("../../../assets/rimals/city.jpg");
+const RC_FONT_400: &[u8] = include_bytes!("../../../assets/rimals/source-sans-400.woff2");
+const RC_FONT_700: &[u8] = include_bytes!("../../../assets/rimals/source-sans-700.woff2");
+const RC_FONT_900: &[u8] = include_bytes!("../../../assets/rimals/source-sans-900.woff2");
+
+fn data_uri(mime: &str, bytes: &[u8]) -> String {
+    format!(
+        "data:{mime};base64,{}",
+        base64::engine::general_purpose::STANDARD.encode(bytes)
+    )
+}
 
 fn render_installer_html(icon_uri: &str) -> String {
     INSTALLER_HTML
@@ -40,11 +54,18 @@ fn render_installer_html(icon_uri: &str) -> String {
             INSTALLER_JS.trim_end_matches(['\r', '\n']),
         )
         .replace("__PHENCORD_ICON_DATA_URI__", icon_uri)
+        .replace("__RC_WORDMARK__", &data_uri("image/png", RC_WORDMARK_PNG))
+        .replace("__RC_CITY__", &data_uri("image/jpeg", RC_CITY_JPG))
+        .replace("__RC_R__", &data_uri("image/png", RC_R_PNG))
+        .replace("__RC_FONT_400__", &data_uri("font/woff2", RC_FONT_400))
+        .replace("__RC_FONT_700__", &data_uri("font/woff2", RC_FONT_700))
+        .replace("__RC_FONT_900__", &data_uri("font/woff2", RC_FONT_900))
 }
 
 const INSTALLER_PROTOCOL: &str = "phencord";
 const INSTALLER_URL: &str = "phencord://localhost/";
-const GRUVBOX_BG0_RGBA: (u8, u8, u8, u8) = (0x1d, 0x20, 0x21, 0xff);
+// the light grey page of the old rimals website
+const GRUVBOX_BG0_RGBA: (u8, u8, u8, u8) = (0xf2, 0xf2, 0xf2, 0xff);
 
 fn is_allowed_navigation(url: &str) -> bool {
     matches!(
@@ -112,8 +133,8 @@ fn main() -> Result<()> {
 
     let window_builder = WindowBuilder::new()
         .with_title("rimalcord Installer")
-        .with_theme(Some(Theme::Dark))
-        .with_inner_size(LogicalSize::new(820.0, 560.0))
+        .with_theme(Some(Theme::Light))
+        .with_inner_size(LogicalSize::new(860.0, 620.0))
         .with_min_inner_size(LogicalSize::new(680.0, 480.0));
     #[cfg(target_os = "windows")]
     let window_builder = window_builder.with_window_icon(load_windows_icon());

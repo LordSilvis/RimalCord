@@ -1,4 +1,6 @@
+# build output only (folders named "build" in the source, like classic/scripts/build, must stay)
 node_modules/
-dist/
-target/
-build/
+/classic/dist/
+/installer/build/
+/phoenix/target/
+/phoenix/dist/

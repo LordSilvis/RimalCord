@@ -604,7 +604,7 @@ func Tooltip(label string) g.Widget {
 		SetColor(g.StyleColorBorder, ThemeFg0Muted).
 		SetColor(g.StyleColorText, ThemeFg1).
 		SetStyle(g.StyleVarWindowPadding, scaled(10), scaled(8)).
-		SetStyleFloat(g.StyleVarWindowRounding, scaled(8)).
+		SetStyleFloat(g.StyleVarWindowRounding, scaled(4)).
 		SetStyleFloat(g.StyleVarPopupBorderSize, 1).
 		To(
 			g.Tooltip(label),
@@ -616,7 +616,7 @@ func styledModal(id string, content ...g.Widget) g.Widget {
 		SetColor(g.StyleColorPopupBg, ThemeBgCurrentWord).
 		SetColor(g.StyleColorBorder, ThemeFg0Muted).
 		SetStyle(g.StyleVarWindowPadding, scaled(28), scaled(24)).
-		SetStyleFloat(g.StyleVarWindowRounding, scaled(14)).
+		SetStyleFloat(g.StyleVarWindowRounding, scaled(4)).
 		SetStyleFloat(g.StyleVarPopupBorderSize, 1.5).
 		To(
 			g.PopupModal(id).
@@ -674,7 +674,7 @@ func ErrorModal(id, title, errText, supportLink string) g.Widget {
 			SetColor(g.StyleColorChildBg, ThemeBg0).
 			SetColor(g.StyleColorBorder, ThemeFg0Muted2).
 			SetStyle(g.StyleVarWindowPadding, scaled(14), scaled(12)).
-			SetStyleFloat(g.StyleVarChildRounding, scaled(10)).
+			SetStyleFloat(g.StyleVarChildRounding, scaled(4)).
 			SetStyleFloat(g.StyleVarChildBorderSize, 1).
 			To(
 				g.Child().
@@ -720,7 +720,7 @@ func RawInfoModal(id, title, description, extra string, isOpenAsar bool) g.Widge
 					SetColor(g.StyleColorChildBg, ThemeBg0).
 					SetColor(g.StyleColorBorder, ThemeFg0Muted2).
 					SetStyle(g.StyleVarWindowPadding, scaled(12), scaled(10)).
-					SetStyleFloat(g.StyleVarChildRounding, scaled(10)).
+					SetStyleFloat(g.StyleVarChildRounding, scaled(4)).
 					SetStyleFloat(g.StyleVarChildBorderSize, 1).
 					To(
 						g.Child().
@@ -1160,7 +1160,7 @@ func renderInstallListSection(candidates []any, maxListHeight float32) g.Widget 
 						SetColor(g.StyleColorBorder, ThemeFg0Muted).
 						SetStyle(g.StyleVarFramePadding, scaled(14), scaled(12)).
 						SetStyleFloat(g.StyleVarFrameBorderSize, 1).
-						SetStyleFloat(g.StyleVarFrameRounding, scaled(10)).
+						SetStyleFloat(g.StyleVarFrameRounding, scaled(4)).
 						To(
 							g.InputText(&customDir).Hint("Enter path to your Discord install folder (Tab to autocomplete)").
 								Size(availW).
@@ -1206,7 +1206,7 @@ func renderInstallListSection(candidates []any, maxListHeight float32) g.Widget 
 								SetColor(g.StyleColorChildBg, ThemeBg0).
 								SetColor(g.StyleColorBorder, ThemeFg0Muted2).
 								SetStyle(g.StyleVarWindowPadding, scaled(10), scaled(8)).
-								SetStyleFloat(g.StyleVarChildRounding, scaled(8)).
+								SetStyleFloat(g.StyleVarChildRounding, scaled(4)).
 								SetStyleFloat(g.StyleVarChildBorderSize, 1).
 								To(
 									g.Child().

@@ -1,0 +1,74 @@
+/* rimalcord: the rimalcord settings in the old (2016) rimals look.
+   only touches rimalcord's own settings pages (.vc-settings-tab and its cards and modals) */
+
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;900&display=swap");
+
+.vc-settings-tab,
+.vc-settings-tab *,
+[class*="vc-plugin-modal-"],
+[class*="vc-addon-"] {
+    font-family: "Source Sans 3", "Source Sans Pro", var(--font-primary), sans-serif;
+}
+
+.vc-settings-tab h1,
+.vc-settings-tab h2,
+.vc-settings-tab h3,
+.vc-settings-tab h5 {
+    font-weight: 700 !important;
+    letter-spacing: 0 !important;
+}
+
+/* square-ish corners everywhere, like the old site */
+.vc-settings-quickActions-card,
+.vc-settings-quickActions-pill,
+.vc-addon-card,
+.vc-special-card-special,
+.vc-settings-tab [class*="card"],
+.vc-settings-tab input,
+.vc-settings-tab button {
+    border-radius: 3px !important;
+}
+
+/* quick actions: flat grey pills that turn rimals-blue */
+.vc-settings-quickActions-pill {
+    font-weight: 700;
+}
+
+.vc-settings-quickActions-pill:hover {
+    background: #00a2ff !important;
+    color: #fff !important;
+}
+
+.vc-settings-quickActions-pill:hover svg {
+    color: #fff !important;
+}
+
+/* plugin cards: a blue line on top, like the old item panels */
+.vc-addon-card {
+    border-top: 3px solid #00a2ff !important;
+    box-shadow: 0 1px 4px 0 rgb(0 0 0 / 30%) !important;
+}
+
+.vc-addon-card:hover {
+    box-shadow: 0 2px 8px 0 rgb(0 0 0 / 35%) !important;
+}
+
+.vc-addon-name,
+[class*="vc-addon-name"] {
+    font-weight: 700 !important;
+}
+
+/* the green that was on every button back then */
+.vc-settings-tab [class*="lookFilled"][class*="colorBrand"],
+.vc-settings-tab [class*="colorBrand"][class*="button"] {
+    background: #02b757 !important;
+    font-weight: 700 !important;
+}
+
+.vc-settings-tab [class*="lookFilled"][class*="colorBrand"]:hover {
+    background: #3fc679 !important;
+}
+
+.vc-settings-tab a {
+    color: #00a2ff;
+}

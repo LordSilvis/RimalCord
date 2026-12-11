@@ -3,17 +3,29 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:;" />
 <title>rimalcord Installer</title>
 <style>
+@font-face { font-family: "RC Sans"; font-weight: 400; src: url(__RC_FONT_400__) format("woff2"); }
+@font-face { font-family: "RC Sans"; font-weight: 700; src: url(__RC_FONT_700__) format("woff2"); }
+@font-face { font-family: "RC Sans"; font-weight: 900; src: url(__RC_FONT_900__) format("woff2"); }
+.banner { background-image: url(__RC_CITY__); }
 __PHENCORD_INSTALLER_CSS__
 </style>
 </head>
 <body>
-  <div class="header">
-    <img class="app-icon" id="appIcon" alt="rimalcord" src="__PHENCORD_ICON_DATA_URI__" />
+  <!-- the old rimals website: blue bar on top, the block city banner, white panels on light grey -->
+  <div class="topbar">
+    <img class="wordmark" alt="Rimals" src="__RC_WORDMARK__" />
+    <span class="topbar-title">rimalcord Installer</span>
+    <span class="topbar-spacer"></span>
+    <span class="topbar-chip">Discord Phoenix</span>
+  </div>
+
+  <div class="banner">
+    <img class="app-icon" id="appIcon" alt="rimalcord" src="__RC_R__" />
     <div class="header-text">
-      <h1 class="title">rimalcord Installer</h1>
+      <h1 class="title">Install rimalcord</h1>
       <div class="meta-row" id="metaRow">
         <span id="installerVer">Installer v1.0.1</span>
         <span class="sep">|</span>
@@ -22,40 +34,49 @@ __PHENCORD_INSTALLER_CSS__
     </div>
   </div>
 
-  <div class="install-card">
-    <div class="card-head">
-      <h2 class="card-title">Select a Discord Phoenix Install</h2>
-      <button class="btn-secondary" id="refreshBtn">Refresh</button>
+  <div class="page">
+    <div class="install-card">
+      <div class="card-head">
+        <h2 class="card-title">Select a Discord Phoenix Install</h2>
+        <button class="btn-secondary" id="refreshBtn">Refresh</button>
+      </div>
+      <div class="install-list" id="installList">
+        <div class="empty-note">Scanning for Discord Phoenix installations...</div>
+      </div>
     </div>
-    <div class="install-list" id="installList">
-      <div class="empty-note">Scanning for Discord Phoenix installations...</div>
+
+    <div class="action-bar">
+      <button class="accent-btn btn-green" id="installBtn">Install</button>
+      <button class="accent-btn btn-blue" id="repairBtn">Repair</button>
+      <button class="accent-btn btn-red" id="uninstallBtn">Uninstall</button>
+      <button class="accent-btn btn-aqua" id="phoenixBtn">Get Phoenix</button>
     </div>
-  </div>
 
-  <div class="action-bar">
-    <button class="accent-btn btn-green" id="installBtn">Install</button>
-    <button class="accent-btn btn-blue" id="repairBtn">Reinstall / Repair</button>
-    <button class="accent-btn btn-red" id="uninstallBtn">Uninstall</button>
-    <button class="accent-btn btn-aqua" id="phoenixBtn">Download Phoenix</button>
-  </div>
+    <div class="warning">
+      <b>Heads up:</b> rimalcord is not associated with Discord. Client mods are not allowed by Discord's Terms of Service, use it at your own risk.
+    </div>
 
-  <div class="footer">
-    <button class="footer-link" id="sigscanLink">Check Compatibility</button>
-    <span class="sep">|</span>
-    <button class="footer-link" id="launchLink">Launch rimalcord</button>
-    <span class="sep">|</span>
-    <button class="footer-link" id="safeLink">Launch Safe Mode</button>
+    <div class="footer">
+      <button class="footer-link" id="sigscanLink">Check Compatibility</button>
+      <span class="sep">|</span>
+      <button class="footer-link" id="launchLink">Launch rimalcord</button>
+      <span class="sep">|</span>
+      <button class="footer-link" id="safeLink">Launch Safe Mode</button>
+      <span class="footer-site">rimals.wtf</span>
+    </div>
   </div>
 
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal">
-      <div style="display:flex;align-items:center;gap:10px">
+      <div class="modal-bar">
         <div class="spinner" id="modalSpinner" style="display:none"></div>
         <h3 class="modal-title" id="modalTitle">Working...</h3>
       </div>
-      <p class="modal-msg" id="modalMsg"></p>
-      <pre class="modal-extra" id="modalExtra" style="display:none"></pre>
-      <div class="modal-actions" id="modalActions"></div>
+      <div class="modal-body">
+        <p class="modal-msg" id="modalMsg"></p>
+        <pre class="modal-extra" id="modalExtra" style="display:none"></pre>
+        <div class="modal-actions" id="modalActions"></div>
+      </div>
     </div>
   </div>
 

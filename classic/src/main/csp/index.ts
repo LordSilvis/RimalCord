@@ -38,6 +38,7 @@ export const CspPolicies: PolicyMap = {
     "cdnjs.cloudflare.com": ImageAndCssSrc,
 
     "fonts.googleapis.com": CssSrc, // Google Fonts, used by many themes
+    "fonts.gstatic.com": CssSrc, // rimalcord: the font files Google Fonts points to
 
     "i.imgur.com": ImageSrc, // Imgur, used by some themes
     "i.ibb.co": ImageSrc, // ImgBB, used by some themes
