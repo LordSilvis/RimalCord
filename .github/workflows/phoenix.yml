@@ -187,11 +187,22 @@ jobs:
         run: |
           chmod +x scripts/package-linux.sh
           ./scripts/package-linux.sh "${{ matrix.target }}"
+      - name: Install fpm for .deb and .rpm
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y ruby ruby-dev rpm
+          sudo gem install --no-document fpm
+      - name: Build .deb, .rpm and AppImage
+        continue-on-error: true
+        run: bash scripts/package-linux-extra.sh "${{ matrix.arch }}"
       - uses: actions/upload-artifact@v7
         with:
           name: linux-${{ matrix.arch }}
           path: |
             phoenix/dist/RimalcordInstaller-linux-${{ matrix.arch }}
+            phoenix/dist/RimalcordInstaller-linux-${{ matrix.arch }}.deb
+            phoenix/dist/RimalcordInstaller-linux-${{ matrix.arch }}.rpm
+            phoenix/dist/RimalcordInstaller-linux-${{ matrix.arch }}.AppImage
             phoenix/dist/phencord-linux-${{ matrix.arch }}.tar.gz
 
   publish:
@@ -230,8 +241,8 @@ jobs:
             echo ""
             echo "## Downloads"
             echo ""
-            echo "- Windows: \`RimalcordInstaller-windows-x86_64.exe\`"
-            echo "- Linux: \`RimalcordInstaller-linux-x86_64\`"
+            echo "- Windows: \`RimalcordInstaller-windows-x86_64.exe\` (64-bit), \`-aarch64.exe\` (ARM64), \`-x86.exe\` (32-bit, classic only)"
+            echo "- Linux: \`.deb\`, \`.rpm\`, \`.AppImage\` or the plain \`RimalcordInstaller-linux-<arch>\` file, for x86_64 and aarch64"
           } > release-notes.md
       - name: Remove superseded release for tag
         env:
@@ -278,3 +289,40 @@ jobs:
           body_path: release-notes.md
           files: release-files/*
           fail_on_unmatched_files: true
+
+  # 32-bit Windows: Discord Phoenix is 64-bit only, so this installer does the classic tab.
+  # It is added to the release after it is published, so a problem here never blocks the release.
+  build-windows-x86:
+    needs: [meta, publish]
+    runs-on: windows-latest
+    continue-on-error: true
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: phoenix
+    env:
+      PHENCORD_BUILD_CHANNEL: ${{ needs.meta.outputs.channel }}
+      PHENCORD_BUILD_COMMIT: ${{ needs.meta.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: i686-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: phoenix
+          shared-key: dist-windows-x86
+      - name: Build the 32-bit installer
+        shell: pwsh
+        run: |
+          cargo build --release --target i686-pc-windows-msvc -p phencord-installer
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target/i686-pc-windows-msvc/release/phencord-installer.exe dist/RimalcordInstaller-windows-x86.exe
+      - name: Add it to the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.meta.outputs.tag }}
+        run: gh release upload "$env:TAG" dist/RimalcordInstaller-windows-x86.exe --clobber

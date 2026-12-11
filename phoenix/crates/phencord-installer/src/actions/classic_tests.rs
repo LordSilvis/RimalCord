@@ -76,6 +76,7 @@ fn remove_everything_only_touches_our_folders() {
     use super::purge::is_our_folder;
     assert!(is_our_folder(Path::new("/home/u/.config/Rimalcord")));
     assert!(is_our_folder(Path::new("/home/u/AppData/Local/RimalcordPhoenix")));
+    assert!(is_our_folder(Path::new("/home/u/.local/share/rimalcord-phoenix")));
     assert!(!is_our_folder(Path::new("/home/u")));
     assert!(!is_our_folder(Path::new("/home/u/.config")));
     assert!(!is_our_folder(Path::new("/")));

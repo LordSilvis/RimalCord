@@ -335,7 +335,13 @@ fn fetch_github_api_or_fallback(
         .call()
     {
         Ok(resp) => Ok(Some(resp)),
-        Err(ureq::Error::Status(code, _)) if is_api_fallback_status(code) => Ok(None),
+        // rimalcord: the repo is private, so github.com can never answer for it. say what rimals.wtf said instead
+        Err(ureq::Error::Status(404, _)) => {
+            bail!("No rimalcord release on rimals.wtf yet. Try again in a few minutes.")
+        }
+        Err(ureq::Error::Status(code, _)) if is_api_fallback_status(code) => bail!(
+            "rimals.wtf answered HTTP {code}. It is probably busy, try again in a few minutes."
+        ),
         Err(err) => Err(err).with_context(|| context_msg.to_owned()),
     }
 }

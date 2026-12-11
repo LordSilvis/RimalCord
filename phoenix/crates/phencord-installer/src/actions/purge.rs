@@ -14,7 +14,9 @@ use super::target::find_all_phoenix_installs;
 /// Only ever delete folders that are clearly ours.
 pub(super) fn is_our_folder(p: &Path) -> bool {
     p.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
-        n.eq_ignore_ascii_case("RimalcordPhoenix") || n.eq_ignore_ascii_case("Rimalcord")
+        ["RimalcordPhoenix", "rimalcord-phoenix", "Rimalcord"]
+            .iter()
+            .any(|ours| n.eq_ignore_ascii_case(ours))
     })
 }
 

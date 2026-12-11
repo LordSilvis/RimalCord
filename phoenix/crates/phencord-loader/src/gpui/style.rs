@@ -32,12 +32,13 @@ pub(super) enum BtnSize {
 
 pub(super) const AMBER_BTN_BG: Hsla = [0.108, 0.88, 0.69, 1.0];
 pub(super) const AMBER_BTN_TEXT: Hsla = [0.0, 0.0, 0.08, 1.0];
-pub(super) const FOCUS_RING_BLUE: Hsla = [0.653, 0.86, 0.65, 1.0];
-pub(super) const SELECT_HIGHLIGHT_BG: Hsla = [0.653, 0.86, 0.58, 0.28];
+// rimalcord: the Rimals blue (#00a2ff) instead of Discord blurple
+pub(super) const FOCUS_RING_BLUE: Hsla = [0.561, 1.0, 0.5, 1.0];
+pub(super) const SELECT_HIGHLIGHT_BG: Hsla = [0.561, 1.0, 0.5, 0.28];
 
-pub(super) const NOTICE_BG: Hsla = [0.653, 0.86, 0.58, 0.12];
-pub(super) const NOTICE_BORDER: Hsla = [0.653, 0.86, 0.65, 0.45];
-pub(super) const TAB_ACTIVE_LINE: Hsla = [0.653, 0.86, 0.65, 1.0];
+pub(super) const NOTICE_BG: Hsla = [0.561, 1.0, 0.5, 0.12];
+pub(super) const NOTICE_BORDER: Hsla = [0.561, 1.0, 0.5, 0.45];
+pub(super) const TAB_ACTIVE_LINE: Hsla = [0.561, 1.0, 0.5, 1.0];
 
 pub(super) const ALIGN_CENTER: u8 = 4;
 pub(super) const JUSTIFY_END: u8 = 3;
