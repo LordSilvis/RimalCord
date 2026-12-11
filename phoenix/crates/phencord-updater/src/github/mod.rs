@@ -19,7 +19,7 @@ pub use semver::is_newer_semver;
 use semver::{is_nightly_tag, parse_semver, SemVer};
 
 /// rimals.wtf serves the releases of the private rimalcord repo.
-const RIMALCORD_API: &str = "https://rimals.wtf/api/rimalcord";
+const RIMALCORD_API: &str = "https://www.rimals.wtf/api/rimalcord";
 
 const MAX_RELEASE_JSON_BYTES: u64 = 1024 * 1024;
 const MAX_RELEASES_LIST_JSON_BYTES: u64 = 4 * 1024 * 1024;

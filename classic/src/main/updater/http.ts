@@ -27,7 +27,7 @@ import { Updater } from ".";
 import { VENCORD_FILES } from "./common";
 
 // releases are served by rimals.wtf, the source repo is private
-const API_BASE = "https://rimals.wtf/api/rimalcord";
+const API_BASE = "https://www.rimals.wtf/api/rimalcord";
 let PendingUpdates = [] as [string, string][];
 
 async function githubGet<T = any>(endpoint: string) {

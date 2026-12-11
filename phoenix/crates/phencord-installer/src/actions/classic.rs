@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 
 /// Where the classic build lives, served from the private repo by rimals.wtf.
 pub(super) const CLASSIC_RELEASE_URL: &str =
-    "https://rimals.wtf/api/rimalcord/releases/tags/devbuild";
+    "https://www.rimals.wtf/api/rimalcord/releases/tags/devbuild";
 const DIST_FILES: [&str; 4] = ["patcher.js", "preload.js", "renderer.js", "renderer.css"];
 const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
 
