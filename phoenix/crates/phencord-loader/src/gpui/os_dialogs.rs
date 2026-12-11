@@ -303,6 +303,32 @@ pub(super) fn native_open_image_dialog() -> Option<PathBuf> {
     }
 }
 
+/// `<home>\bin\phencord.exe run --app <Discord folder>` when this Discord is an official phoenix-* build.
+#[cfg(target_os = "windows")]
+fn official_relaunch(exe: &std::path::Path) -> Option<Command> {
+    let ver_dir = exe.parent()?;
+    let is_official = ver_dir
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.to_ascii_lowercase().starts_with("phoenix-"));
+    if !is_official {
+        return None;
+    }
+    let root = ver_dir.parent()?;
+    let launcher = phencord_common::PhencordPaths::resolve()
+        .ok()?
+        .root
+        .join("bin")
+        .join("phencord.exe");
+    if !launcher.is_file() {
+        return None;
+    }
+    let mut cmd = Command::new(launcher);
+    // a short wait so this Discord is gone before the new one starts
+    cmd.arg("run").arg("--app").arg(root);
+    Some(cmd)
+}
+
 pub(super) fn relaunch_discord() {
     #[cfg(target_os = "macos")]
     {
@@ -328,6 +354,14 @@ pub(super) fn relaunch_discord() {
     {
         if let Ok(exe) = std::env::current_exe() {
             let clean = phencord_common::windows_shell::strip_verbatim_prefix(&exe);
+            // rimalcord: the official Discord is started through rimalcord's launcher (its files are never
+            // changed), so restart it the same way, otherwise Discord comes back without rimalcord
+            #[cfg(target_os = "windows")]
+            if let Some(cmd) = official_relaunch(&clean) {
+                let mut cmd = cmd;
+                let _ = cmd.spawn();
+                std::process::exit(0);
+            }
             let _ = Command::new(clean).spawn();
             std::process::exit(0);
         }

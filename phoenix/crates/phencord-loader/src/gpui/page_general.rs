@@ -5,7 +5,7 @@ use phencord_common::PhencordConfig;
 use super::actions::Action;
 use super::builder::Builder;
 use super::raw_div::RawDiv;
-use super::style::{BtnSize, BtnVariant, CURSOR_POINTER};
+use super::style::{gpui_frac, BtnSize, BtnVariant, CURSOR_POINTER, JUSTIFY_CENTER};
 use crate::theme_hook::Hsla;
 
 pub(super) fn render_general_page(b: &Builder, mut root: RawDiv, cfg: &PhencordConfig) -> RawDiv {
@@ -436,35 +436,62 @@ pub(super) fn render_general_page(b: &Builder, mut root: RawDiv, cfg: &PhencordC
     root
 }
 
-/// The Rimals card at the top of the rimalcord settings: blue like the old Rimals site, the R on the left,
-/// a thank-you line and a white button to rimals.wtf. Clicking anywhere on it opens the site.
+/// The Rimals card at the top of the rimalcord settings, built like the card on the classic version and
+/// the old Rimals site: block-city blue, the title and a thank-you on the left, the R on the right,
+/// a thin line and a centred "Open rimals.wtf" at the bottom, plus a green "100% free!" tag.
+/// Clicking anywhere on it opens rimals.wtf.
 fn rimals_card(b: &Builder) -> RawDiv {
-    const RIMALS_BLUE: Hsla = [0.561, 1.0, 0.5, 1.0];
+    // the R is served under /api/rimalcord/ so the site's firewall lets Discord's image loader through
+    const R_URL: &str = "https://www.rimals.wtf/api/rimalcord/r.png";
+    const CITY_BLUE: Hsla = [0.589, 0.76, 0.48, 1.0];
+    const LINE: Hsla = [0.0, 0.0, 1.0, 0.35];
     const WHITE: Hsla = [0.0, 0.0, 1.0, 1.0];
-    const WHITE_SOFT: Hsla = [0.0, 0.0, 1.0, 0.88];
-    let card = b.card(0.0, 14.0, 16.0, RIMALS_BLUE, RIMALS_BLUE);
-    let mut row = b.h_row(14.0, false, false);
-    if let Some(with_img) = b.push_img_url(row, "rc-rimals-r", "https://rimals.wtf/rimals/r.png", 56.0, 0.0) {
-        row = with_img;
-    } else {
-        row = b.h_row(14.0, false, false);
-    }
-    let mut text = b.v_stack(2.0);
-    text = b.push_div(text, b.text_line("RimalCord", 20.0, Some(800.0), WHITE));
+    const WHITE_SOFT: Hsla = [0.0, 0.0, 1.0, 0.9];
+    const GREEN: Hsla = [0.413, 0.98, 0.36, 1.0];
+
+    let card = b.card(10.0, 16.0, 18.0, CITY_BLUE, CITY_BLUE);
+
+    // top: text on the left, the R on the right
+    let mut top = b.h_row(16.0, true, false);
+    let mut text = b.v_stack(4.0);
+    let mut title_row = b.h_row_auto(10.0, false);
+    title_row = b.push_div(title_row, b.text_line("Rimals", 22.0, Some(800.0), WHITE));
+    let free = b.style_div(b.text_line("100% free!", 12.0, Some(800.0), WHITE), |s| {
+        s.bg(GREEN);
+        s.padding(2.0, 8.0, 2.0, 8.0);
+        s.corner_radii(4.0, 4.0, 4.0, 4.0);
+        s.border_widths(2.0, 2.0, 2.0, 2.0);
+        s.border_color(WHITE);
+    });
+    title_row = b.push_div(title_row, free);
+    text = b.push_div(text, title_row);
+    text = b.push_div(text, b.text_line("Thanks for using rimalcord!", 15.0, None, WHITE_SOFT));
     text = b.push_div(
         text,
-        b.text_line("Thanks for using RimalCord! Updates, themes and help are on rimals.wtf.", 14.0, None, WHITE_SOFT),
+        b.text_line("Updates, themes and help are on rimals.wtf.", 15.0, None, WHITE_SOFT),
     );
     text = b.push_div(text, b.text_line("~ the Rimals team", 13.0, Some(700.0), WHITE));
-    row = b.push_div(row, text);
-    let btn = b.style_div(b.text_line("Open rimals.wtf", 14.0, Some(700.0), RIMALS_BLUE), |s| {
-        s.bg(WHITE);
-        s.padding(7.0, 14.0, 7.0, 14.0);
-        s.corner_radii(4.0, 4.0, 4.0, 4.0);
-        s.cursor(CURSOR_POINTER);
+    top = b.push_div(top, text);
+    if let Some(with_img) = b.push_img_url(top, "rc-rimals-r", R_URL, 72.0, 0.0) {
+        top = with_img;
+    } else {
+        top = b.h_row(16.0, true, false);
+        top = b.push_div(top, b.text_line("Rimals", 22.0, Some(800.0), WHITE));
+    }
+    let card = b.push_div(card, top);
+
+    // bottom: a thin white line and the link, centred like the classic card
+    let line = b.style_div(b.raw_div(), |s| {
+        s.width(gpui_frac(1.0));
+        s.border_widths(0.0, 0.0, 1.0, 0.0);
+        s.border_color(LINE);
     });
-    row = b.push_div(row, btn);
-    let card = b.push_div(card, row);
+    let card = b.push_div(card, line);
+    let mut link_row = b.h_row(0.0, false, false);
+    link_row = b.style_div(link_row, |s| s.justify_content(JUSTIFY_CENTER));
+    link_row = b.push_div(link_row, b.text_line("Open rimals.wtf", 15.0, Some(800.0), WHITE));
+    let card = b.push_div(card, link_row);
+
     let card = b.style_div(card, |s| s.cursor(CURSOR_POINTER));
     b.on_mouse_down_action(card, Action::OpenExternalUrl("https://rimals.wtf"))
 }
