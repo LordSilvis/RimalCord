@@ -34,27 +34,6 @@ Categories=Utility;Network;
 Terminal=false
 DESKTOP
 
-# AppStream info, so software centers (and appimagetool) know what this is
-mkdir -p "$PKG/usr/share/metainfo"
-cat > "$PKG/usr/share/metainfo/rimalcord-installer.appdata.xml" <<APPDATA
-<?xml version="1.0" encoding="UTF-8"?>
-<component type="desktop-application">
-  <id>rimalcord-installer</id>
-  <name>rimalcord Installer</name>
-  <summary>Install rimalcord into Discord (Phoenix or classic)</summary>
-  <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
-  <developer id="wtf.rimals"><name>Rimals</name></developer>
-  <description>
-    <p>Puts rimalcord into your Discord app, repairs it after Discord updates or removes it again.</p>
-  </description>
-  <launchable type="desktop-id">rimalcord-installer.desktop</launchable>
-  <url type="homepage">https://rimals.wtf</url>
-  <content_rating type="oars-1.1"/>
-  <releases><release version="$VERSION"/></releases>
-</component>
-APPDATA
-
 COMMON="-s dir -n rimalcord-installer -v $VERSION --license MIT --url https://rimals.wtf --maintainer Rimals --description rimalcord-installer -C $PKG"
 # shellcheck disable=SC2086
 fpm $COMMON -t deb -a "$DEB_ARCH" -d libwebkit2gtk-4.1-0 -d libgtk-3-0 -p "$DIST/RimalcordInstaller-linux-$ARCH.deb" usr
