@@ -68,6 +68,11 @@ pub fn current_discord_arch() -> &'static str {
     {
         "x64"
     }
+    // rimalcord: Discord Phoenix has no 32-bit build; validate_platform_arch turns this into a clear error
+    #[cfg(target_arch = "x86")]
+    {
+        "x86"
+    }
 }
 
 pub fn validate_platform_arch(platform: &str, arch: &str) -> Result<()> {

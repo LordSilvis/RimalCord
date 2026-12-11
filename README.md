@@ -83,7 +83,7 @@ The repo is private. GitHub Actions builds everything into this repo's releases,
 
 | What | How | Release |
 |---|---|---|
-| Phoenix + the installer | push a tag like `v1.0.2` | `v1.0.2` (latest) |
+| Phoenix + the installer | raise `version` in `phoenix/Cargo.toml`, then push the same tag (e.g. `v1.0.3`) | `v1.0.3` (latest) |
 | Classic mod | push to `main` with changes in `classic/` | `devbuild` |
 
 Needs **Settings › Actions › General › Workflow permissions: Read and write**. rimals.wtf needs `RIMALCORD_GITHUB_TOKEN` (read-only, this repo).

@@ -111,6 +111,11 @@ pub fn expected_release_asset_pattern() -> &'static str {
     {
         "windows-aarch64"
     }
+    // rimalcord: 32-bit Windows installer (classic only). The dot keeps it from matching "windows-x86_64"
+    #[cfg(all(target_os = "windows", target_arch = "x86"))]
+    {
+        "windows-x86."
+    }
     #[cfg(all(unix, not(target_os = "macos"), target_arch = "x86_64"))]
     {
         "linux-x86_64"
