@@ -74,6 +74,9 @@ fn push_event(proxy: &EventLoopProxy<UiEvent>, payload: serde_json::Value) {
 }
 
 pub(crate) fn handle_ipc(raw: String, proxy: EventLoopProxy<UiEvent>) {
+    if crate::ipc_classic::try_handle(&raw, &proxy) {
+        return;
+    }
     let cmd: IpcCommand = match serde_json::from_str(&raw) {
         Ok(c) => c,
         Err(e) => {

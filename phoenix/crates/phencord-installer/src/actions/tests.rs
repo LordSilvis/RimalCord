@@ -151,15 +151,15 @@ fn self_update_gate_blocks_archives_and_contained_cache_rejects_traversal_and_sy
     let standalone = {
         #[cfg(target_os = "macos")]
         {
-            format!("RimalcordPhoenixInstaller-{pat}.dmg")
+            format!("RimalcordInstaller-{pat}.dmg")
         }
         #[cfg(target_os = "windows")]
         {
-            format!("RimalcordPhoenixInstaller-{pat}.exe")
+            format!("RimalcordInstaller-{pat}.exe")
         }
         #[cfg(all(unix, not(target_os = "macos")))]
         {
-            format!("RimalcordPhoenixInstaller-{pat}")
+            format!("RimalcordInstaller-{pat}")
         }
     };
     let archive = {

@@ -100,7 +100,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Check source file line limit (<= 500 lines)
-        run: ./scripts/check-file-lines.sh
+        run: bash ./scripts/check-file-lines.sh
       - name: Install WebKitGTK dev libraries
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev
       - uses: dtolnay/rust-toolchain@stable
@@ -144,14 +144,14 @@ jobs:
         with:
           workspaces: phoenix
           shared-key: dist-windows-${{ matrix.arch }}
-      - name: Build standalone RimalcordPhoenixInstaller.exe and Windows zip
+      - name: Build standalone RimalcordInstaller.exe and Windows zip
         shell: pwsh
         run: ./scripts/package-windows.ps1 -Target ${{ matrix.target }}
       - uses: actions/upload-artifact@v7
         with:
           name: windows-${{ matrix.arch }}
           path: |
-            phoenix/dist/RimalcordPhoenixInstaller-windows-${{ matrix.arch }}.exe
+            phoenix/dist/RimalcordInstaller-windows-${{ matrix.arch }}.exe
             phoenix/dist/phencord-windows-${{ matrix.arch }}.zip
 
   build-linux:
@@ -183,7 +183,7 @@ jobs:
         with:
           workspaces: phoenix
           shared-key: dist-linux-${{ matrix.arch }}
-      - name: Build standalone RimalcordPhoenixInstaller and Linux archive
+      - name: Build standalone RimalcordInstaller and Linux archive
         run: |
           chmod +x scripts/package-linux.sh
           ./scripts/package-linux.sh "${{ matrix.target }}"
@@ -191,7 +191,7 @@ jobs:
         with:
           name: linux-${{ matrix.arch }}
           path: |
-            phoenix/dist/RimalcordPhoenixInstaller-linux-${{ matrix.arch }}
+            phoenix/dist/RimalcordInstaller-linux-${{ matrix.arch }}
             phoenix/dist/phencord-linux-${{ matrix.arch }}.tar.gz
 
   publish:
@@ -230,8 +230,8 @@ jobs:
             echo ""
             echo "## Downloads"
             echo ""
-            echo "- Windows: \`RimalcordPhoenixInstaller-windows-x86_64.exe\`"
-            echo "- Linux: \`RimalcordPhoenixInstaller-linux-x86_64\`"
+            echo "- Windows: \`RimalcordInstaller-windows-x86_64.exe\`"
+            echo "- Linux: \`RimalcordInstaller-linux-x86_64\`"
           } > release-notes.md
       - name: Remove superseded release for tag
         env:

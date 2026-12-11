@@ -1,4 +1,4 @@
-# Builds a self-contained Windows `RimalcordPhoenixInstaller-windows-<arch>.exe` (with embedded icon,
+# Builds a self-contained Windows `RimalcordInstaller-windows-<arch>.exe` (with embedded icon,
 # no console window, and bundled phencord.dll + phencord.exe) plus `phencord-windows-<arch>.zip`.
 param(
     [string]$Target = ""
@@ -38,7 +38,7 @@ try {
     if (-not (Test-Path $LoaderDll -PathType Leaf)) { throw "Missing $LoaderDll" }
     if (-not (Test-Path $LauncherExe -PathType Leaf)) { throw "Missing $LauncherExe" }
 
-    Write-Host "Building self-contained RimalcordPhoenixInstaller-windows-$Arch.exe..."
+    Write-Host "Building self-contained RimalcordInstaller-windows-$Arch.exe..."
     $env:PHENCORD_EMBED_LOADER_PATH = $LoaderDll
     $env:PHENCORD_EMBED_LAUNCHER_PATH = $LauncherExe
     try {
@@ -52,7 +52,7 @@ try {
     $InstallerExe = Join-Path $TargetDir "phencord-installer.exe"
     if (-not (Test-Path $InstallerExe -PathType Leaf)) { throw "Missing $InstallerExe" }
 
-    $StandaloneOut = Join-Path $Dist "RimalcordPhoenixInstaller-windows-$Arch.exe"
+    $StandaloneOut = Join-Path $Dist "RimalcordInstaller-windows-$Arch.exe"
     Copy-Item -Path $InstallerExe -Destination $StandaloneOut -Force
 
     $ZipOut = Join-Path $Dist "phencord-windows-$Arch.zip"

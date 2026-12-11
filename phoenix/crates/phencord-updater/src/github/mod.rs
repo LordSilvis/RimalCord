@@ -122,7 +122,7 @@ pub fn expected_release_asset_pattern() -> &'static str {
 }
 
 /// Returns `true` when `name` is a safe standalone installer asset for the current platform
-/// (`.dmg` on macOS, `.exe` on Windows, `RimalcordPhoenixInstaller-*` non-archive binary on Linux).
+/// (`.dmg` on macOS, `.exe` on Windows, `RimalcordInstaller-*` non-archive binary on Linux).
 pub fn is_standalone_installer_asset(name: &str) -> bool {
     if validate_release_asset_name(name).is_err() || !name.contains(expected_release_asset_pattern())
     {
@@ -138,7 +138,7 @@ pub fn is_standalone_installer_asset(name: &str) -> bool {
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
-        name.starts_with("RimalcordPhoenixInstaller-")
+        name.starts_with("RimalcordInstaller-")
             && !name.ends_with(".tar.gz")
             && !name.ends_with(".zip")
             && !name.ends_with(".sha256")

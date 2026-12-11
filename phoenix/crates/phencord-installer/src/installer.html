@@ -19,7 +19,7 @@ __PHENCORD_INSTALLER_CSS__
     <img class="wordmark" alt="Rimals" src="__RC_WORDMARK__" />
     <span class="topbar-title">rimalcord Installer</span>
     <span class="topbar-spacer"></span>
-    <span class="topbar-chip">Discord Phoenix</span>
+    <span class="topbar-chip" id="modeChip">Discord Phoenix</span>
   </div>
 
   <div class="banner">
@@ -34,10 +34,16 @@ __PHENCORD_INSTALLER_CSS__
     </div>
   </div>
 
+  <!-- tabs like the old profile page: pick which Discord you use -->
+  <div class="tabs">
+    <button class="tab active" data-mode="phoenix" id="tabPhoenix">Discord Phoenix</button>
+    <button class="tab" data-mode="classic" id="tabClassic">Classic Discord</button>
+  </div>
+
   <div class="page">
     <div class="install-card">
       <div class="card-head">
-        <h2 class="card-title">Select a Discord Phoenix Install</h2>
+        <h2 class="card-title" id="cardTitle">Select a Discord Phoenix Install</h2>
         <button class="btn-secondary" id="refreshBtn">Refresh</button>
       </div>
       <div class="install-list" id="installList">
@@ -49,7 +55,7 @@ __PHENCORD_INSTALLER_CSS__
       <button class="accent-btn btn-green" id="installBtn">Install</button>
       <button class="accent-btn btn-blue" id="repairBtn">Repair</button>
       <button class="accent-btn btn-red" id="uninstallBtn">Uninstall</button>
-      <button class="accent-btn btn-aqua" id="phoenixBtn">Get Phoenix</button>
+      <button class="accent-btn btn-aqua" id="phoenixBtn">Download Phoenix</button>
     </div>
 
     <div class="warning">
@@ -57,11 +63,15 @@ __PHENCORD_INSTALLER_CSS__
     </div>
 
     <div class="footer">
-      <button class="footer-link" id="sigscanLink">Check Compatibility</button>
-      <span class="sep">|</span>
-      <button class="footer-link" id="launchLink">Launch rimalcord</button>
-      <span class="sep">|</span>
-      <button class="footer-link" id="safeLink">Launch Safe Mode</button>
+      <span class="phoenix-only">
+        <button class="footer-link" id="sigscanLink">Check Compatibility</button>
+        <span class="sep">|</span>
+        <button class="footer-link" id="launchLink">Launch rimalcord</button>
+        <span class="sep">|</span>
+        <button class="footer-link" id="safeLink">Launch Safe Mode</button>
+        <span class="sep">|</span>
+      </span>
+      <button class="footer-link danger" id="purgeLink">Remove everything</button>
       <span class="footer-site">rimals.wtf</span>
     </div>
   </div>

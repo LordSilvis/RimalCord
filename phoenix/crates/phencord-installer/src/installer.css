@@ -159,10 +159,13 @@
     flex-direction: column;
   }
   .install-row {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 10px 14px;
+    padding: 10px 14px 10px 66px;
+    min-height: 60px;
+    justify-content: center;
     border-bottom: 1px solid var(--line);
     border-left: 4px solid transparent;
     cursor: pointer;
@@ -332,3 +335,34 @@
     animation: spin 0.75s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* the tabs under the banner, like the old profile page */
+  .tabs { display: flex; background: var(--panel); box-shadow: var(--shadow); padding: 0 24px; }
+  .tab {
+    font: inherit; font-size: 15px; font-weight: 700; color: var(--muted);
+    background: none; border: 0; border-bottom: 4px solid transparent;
+    padding: 11px 18px 8px; cursor: pointer;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--blue); }
+
+  /* every install gets an "item icon" like the old catalog: grey tile, blue when picked, green when installed */
+  .install-row::before {
+    content: "";
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    width: 40px; height: 40px; border-radius: 3px;
+    background: #b8b8b8 url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'><rect x='2' y='4' width='20' height='14' rx='2'/><rect x='8' y='19' width='8' height='2' rx='1'/><rect x='4' y='6' width='16' height='10' fill='%2300000033'/></svg>") center / 24px no-repeat;
+    box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15);
+  }
+  .install-row.selected::before { background-color: var(--blue); }
+  .install-row:has(.badge-installed)::before { background-color: var(--green); }
+  .install-path { margin-left: 26px; }
+
+  /* old site buttons: flat colour with a darker lip at the bottom */
+  .accent-btn { border: 0; border-bottom: 3px solid rgba(0, 0, 0, 0.2); }
+  .accent-btn:active:not(:disabled) { border-bottom-width: 1px; transform: translateY(2px); }
+  .btn-aqua { border: 1px solid var(--border); border-bottom: 3px solid #9a9a9a; }
+
+  .phoenix-only { display: contents; }
+  body.classic .phoenix-only { display: none; }
+  .footer-link.danger { color: var(--red); }

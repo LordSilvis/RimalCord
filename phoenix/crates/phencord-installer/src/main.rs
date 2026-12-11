@@ -5,6 +5,7 @@
 
 mod actions;
 mod ipc;
+mod ipc_classic;
 #[cfg(target_os = "macos")]
 mod macos_menu;
 #[cfg(test)]

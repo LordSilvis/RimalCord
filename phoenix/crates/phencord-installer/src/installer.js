@@ -2,22 +2,36 @@ let snapshot = null;
 let latestReleaseUrl = '';
 let selectedIdx = 0; // 0..installs.length-1, or installs.length for custom location
 let customPath = '';
+let mode = 'phoenix'; // 'phoenix' or 'classic'
+let classicSnapshot = null;
+let userPicked = false;
+
+// no Phoenix but a classic Discord? open the classic tab by itself
+function autoPick() {
+  if (userPicked || mode !== 'phoenix' || !snapshot || !classicSnapshot) return;
+  if (snapshot.installs.length === 0 && classicSnapshot.installs.length > 0) setMode('classic');
+}
+
+function currentInstalls() {
+  return (mode === 'classic' ? classicSnapshot?.installs : snapshot?.installs) || [];
+}
 
 function send(obj) {
   window.ipc.postMessage(JSON.stringify(obj));
 }
 
 function selectedPath() {
-  if (!snapshot) return '';
-  if (selectedIdx < snapshot.installs.length) {
-    return snapshot.installs[selectedIdx].path;
+  const installs = currentInstalls();
+  if (selectedIdx < installs.length) {
+    return installs[selectedIdx].path;
   }
-  return customPath.trim();
+  return mode === 'classic' ? '' : customPath.trim();
 }
 
 function updateButtons() {
   const hasTarget = !!selectedPath();
-  const cur = snapshot && selectedIdx < snapshot.installs.length ? snapshot.installs[selectedIdx] : null;
+  const installs = currentInstalls();
+  const cur = selectedIdx < installs.length ? installs[selectedIdx] : null;
   document.getElementById('installBtn').disabled = !hasTarget;
   document.getElementById('repairBtn').disabled = !hasTarget;
   document.getElementById('uninstallBtn').disabled = !hasTarget || (cur ? !cur.is_patched : false);
@@ -25,10 +39,17 @@ function updateButtons() {
 
 function renderList() {
   const list = document.getElementById('installList');
-  const installs = snapshot?.installs || [];
+  const installs = currentInstalls();
   const frag = document.createDocumentFragment();
 
-  if (installs.length === 0) {
+  if (installs.length === 0 && mode === 'classic') {
+    const empty = document.createElement('div');
+    empty.className = 'empty-note';
+    empty.textContent = classicSnapshot
+      ? 'No classic Discord found. Install Discord from discord.com first, open it once, then click Refresh.'
+      : 'Looking for classic Discord...';
+    frag.appendChild(empty);
+  } else if (installs.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty-note';
     empty.append('No Discord Phoenix installs found. Click ');
@@ -77,6 +98,12 @@ function renderList() {
     frag.appendChild(row);
   });
 
+  if (mode === 'classic') {
+    list.replaceChildren(frag);
+    updateButtons();
+    return;
+  }
+
   const customIdx = installs.length;
   const customRow = document.createElement('div');
   customRow.className = selectedIdx === customIdx ? 'install-row selected' : 'install-row';
@@ -98,7 +125,8 @@ function renderList() {
     customInp.className = 'custom-input';
     customInp.id = 'customInput';
     customInp.type = 'text';
-    customInp.placeholder = '/Applications/Discord Development.app';
+    const os = snapshot?.os;
+    customInp.placeholder = os === 'windows' ? 'C:\\Users\\you\\AppData\\Local\\Discord\\...\\DiscordPhoenix.exe' : os === 'linux' ? '~/.local/opt/discord-phoenix/bin/DiscordDevelopment' : '/Applications/Discord Development.app';
     customInp.value = customPath;
     customInp.addEventListener('input', () => {
       customPath = customInp.value;
@@ -122,7 +150,7 @@ function renderList() {
   updateButtons();
 }
 
-function openModal({ title, msg, extra, kind, busy, launchPath, releaseUrl }) {
+function openModal({ title, msg, extra, kind, busy, launchPath, releaseUrl, confirm }) {
   const bd = document.getElementById('modalBackdrop');
   const t = document.getElementById('modalTitle');
   const m = document.getElementById('modalMsg');
@@ -164,9 +192,19 @@ function openModal({ title, msg, extra, kind, busy, launchPath, releaseUrl }) {
       rbtn.onclick = () => send({ action: 'open_url', url: releaseUrl });
       acts.appendChild(rbtn);
     }
+    if (confirm) {
+      const cbtn = document.createElement('button');
+      cbtn.className = 'btn-secondary';
+      cbtn.style.background = 'var(--red)';
+      cbtn.style.color = '#fff';
+      cbtn.style.borderColor = 'var(--red)';
+      cbtn.textContent = confirm.label;
+      cbtn.onclick = confirm.run;
+      acts.appendChild(cbtn);
+    }
     const closeBtn = document.createElement('button');
     closeBtn.className = 'btn-secondary';
-    closeBtn.textContent = 'Close';
+    closeBtn.textContent = confirm ? 'Cancel' : 'Close';
     closeBtn.onclick = () => bd.classList.remove('open');
     acts.appendChild(closeBtn);
   }
@@ -181,10 +219,20 @@ window.__phencordEvent = function(evt) {
   if (evt.type === 'snapshot') {
     snapshot = evt.data;
     document.getElementById('installerVer').textContent = `Installer v${snapshot.version} (${snapshot.os}/${snapshot.arch})`;
-    if (snapshot.installs.length > 0 && selectedIdx > snapshot.installs.length) {
+    if (mode === 'phoenix' && snapshot.installs.length > 0 && selectedIdx > snapshot.installs.length) {
       selectedIdx = 0;
     }
     renderList();
+    autoPick();
+    return;
+  }
+  if (evt.type === 'classic_snapshot') {
+    classicSnapshot = evt.data;
+    autoPick();
+    if (mode === 'classic') {
+      if (selectedIdx >= classicSnapshot.installs.length) selectedIdx = 0;
+      renderList();
+    }
     return;
   }
   if (evt.type === 'update') {
@@ -262,19 +310,51 @@ window.__phencordEvent = function(evt) {
   }
 };
 
-document.getElementById('refreshBtn').addEventListener('click', () => send({ action: 'init' }));
+function classicInstall() {
+  const inst = currentInstalls()[selectedIdx];
+  if (inst) send({ action: 'classic_install', path: inst.path, flatpak: !!inst.is_flatpak });
+}
+
+document.getElementById('refreshBtn').addEventListener('click', () => send({ action: mode === 'classic' ? 'classic_init' : 'init' }));
 document.getElementById('installBtn').addEventListener('click', () => {
+  if (mode === 'classic') return classicInstall();
   const p = selectedPath();
   if (p) send({ action: 'install', path: p, repair: false });
 });
 document.getElementById('repairBtn').addEventListener('click', () => {
+  if (mode === 'classic') return classicInstall();
   const p = selectedPath();
   if (p) send({ action: 'install', path: p, repair: true });
 });
 document.getElementById('uninstallBtn').addEventListener('click', () => {
   const p = selectedPath();
-  if (p) send({ action: 'uninstall', path: p });
+  if (!p) return;
+  send(mode === 'classic' ? { action: 'classic_uninstall', path: p } : { action: 'uninstall', path: p });
 });
+
+function setMode(next) {
+  mode = next;
+  selectedIdx = 0;
+  const classic = mode === 'classic';
+  document.getElementById('tabPhoenix').classList.toggle('active', !classic);
+  document.getElementById('tabClassic').classList.toggle('active', classic);
+  document.getElementById('modeChip').textContent = classic ? 'Classic Discord' : 'Discord Phoenix';
+  document.getElementById('cardTitle').textContent = classic ? 'Select a Discord Install' : 'Select a Discord Phoenix Install';
+  document.getElementById('phoenixBtn').style.display = classic ? 'none' : '';
+  document.body.classList.toggle('classic', classic);
+  if (classic) send({ action: 'classic_init' });
+  renderList();
+}
+document.getElementById('purgeLink').addEventListener('click', () => {
+  openModal({
+    title: 'Remove everything?',
+    msg: 'This takes rimalcord out of every Discord on this computer and deletes all of its data: settings, themes, plugins, logs, the downloaded Phoenix build and the Start Menu entry. Your Discord itself stays.',
+    kind: 'err',
+    confirm: { label: 'Yes, remove everything', run: () => send({ action: 'remove_everything' }) },
+  });
+});
+document.getElementById('tabPhoenix').addEventListener('click', () => { userPicked = true; setMode('phoenix'); });
+document.getElementById('tabClassic').addEventListener('click', () => { userPicked = true; setMode('classic'); });
 document.getElementById('phoenixBtn').addEventListener('click', () => send({ action: 'download_phoenix' }));
 document.getElementById('sigscanLink').addEventListener('click', () => {
   const p = selectedPath();
@@ -305,4 +385,5 @@ window.addEventListener('keydown', (e) => {
 });
 
 send({ action: 'init' });
+send({ action: 'classic_init' });
 send({ action: 'check_update' });

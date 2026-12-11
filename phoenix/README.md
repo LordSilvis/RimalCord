@@ -17,14 +17,14 @@ For the classic Discord client see the classic folder.
 ## Install
 
 ### Windows
-Download `RimalcordPhoenixInstaller-windows-x86_64.exe` from [rimals.wtf/download](https://rimals.wtf/download) and open it.
+Download `RimalcordInstaller-windows-x86_64.exe` from [rimals.wtf/download](https://rimals.wtf/download) and open it.
 
 ### Linux
-Download `RimalcordPhoenixInstaller-linux-x86_64` from [rimals.wtf/download](https://rimals.wtf/download), then:
+Download `RimalcordInstaller-linux-x86_64` from [rimals.wtf/download](https://rimals.wtf/download), then:
 
 ```sh
-chmod +x RimalcordPhoenixInstaller-linux-x86_64
-./RimalcordPhoenixInstaller-linux-x86_64
+chmod +x RimalcordInstaller-linux-x86_64
+./RimalcordInstaller-linux-x86_64
 ```
 
 In the installer, pick your Discord Phoenix install and click **Install**. Then open Discord, the **rimalcord** section is in User Settings.

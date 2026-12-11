@@ -11,7 +11,7 @@ fn main() {
 
     configure_embedded_payload();
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-        embed_windows_resources("rimalcord Installer", "RimalcordPhoenixInstaller.exe");
+        embed_windows_resources("rimalcord Installer", "RimalcordInstaller.exe");
     }
 }
 

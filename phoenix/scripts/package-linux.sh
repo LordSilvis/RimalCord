@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds a self-contained Linux `RimalcordPhoenixInstaller-linux-<arch>` binary (with bundled
+# Builds a self-contained Linux `RimalcordInstaller-linux-<arch>` binary (with bundled
 # libphencord.so + phencord) plus `phencord-linux-<arch>.tar.gz`.
 set -eu
 
@@ -40,7 +40,7 @@ fi
 LOADER_SO="$TARGET_DIR/libphencord.so"
 LAUNCHER_BIN="$TARGET_DIR/phencord"
 
-echo "Building self-contained RimalcordPhoenixInstaller-linux-$ARCH..."
+echo "Building self-contained RimalcordInstaller-linux-$ARCH..."
 if [ -n "$TARGET" ]; then
   PHENCORD_EMBED_LOADER_PATH="$LOADER_SO" \
   PHENCORD_EMBED_LAUNCHER_PATH="$LAUNCHER_BIN" \
@@ -51,7 +51,7 @@ else
     cargo build --release -p phencord-installer
 fi
 
-STANDALONE_OUT="$DIST/RimalcordPhoenixInstaller-linux-$ARCH"
+STANDALONE_OUT="$DIST/RimalcordInstaller-linux-$ARCH"
 TAR_OUT="$DIST/phencord-linux-$ARCH.tar.gz"
 
 cp "$TARGET_DIR/phencord-installer" "$STANDALONE_OUT"

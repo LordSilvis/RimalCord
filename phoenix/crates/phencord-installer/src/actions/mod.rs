@@ -1,5 +1,9 @@
+mod classic;
+#[cfg(test)]
+mod classic_tests;
 mod ops;
 mod payload;
+mod purge;
 mod target;
 #[cfg(test)]
 mod tests;
@@ -11,6 +15,8 @@ pub use ops::{
     download_official_phoenix, install_phencord, launch_phencord, scan_phoenix_binary,
     uninstall_phencord,
 };
+pub use classic::{collect_classic_snapshot, install_classic, uninstall_classic};
+pub use purge::remove_everything;
 pub use target::collect_snapshot;
 pub use update::{
     check_updates_summary, cleanup_old_installer_backup, open_external_url, self_update_installer,

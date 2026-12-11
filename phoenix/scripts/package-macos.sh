@@ -1,11 +1,11 @@
 #!/bin/sh
-# Builds a self-contained macOS `rimalcord Installer.app` bundle and `RimalcordPhoenixInstaller-macos-universal.dmg`.
+# Builds a self-contained macOS `rimalcord Installer.app` bundle and `RimalcordInstaller-macos-universal.dmg`.
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="$ROOT/dist"
 APP="$DIST/rimalcord Installer.app"
-DMG="$DIST/RimalcordPhoenixInstaller-macos-universal.dmg"
+DMG="$DIST/RimalcordInstaller-macos-universal.dmg"
 
 VERSION="$(awk -F'"' '/^\[workspace\.package\]/{in_pkg=1; next} /^\[/{in_pkg=0} in_pkg && /^version[[:space:]]*=/{print $2; exit}' "$ROOT/Cargo.toml")"
 if [ -z "$VERSION" ]; then

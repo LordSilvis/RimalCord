@@ -222,9 +222,9 @@ fn nightly_commit_extraction_and_update_detection() {
 #[test]
 fn validates_release_asset_names_and_standalone_selection() {
     let pat = expected_release_asset_pattern();
-    assert!(validate_release_asset_name("RimalcordPhoenixInstaller-macos-universal.dmg").is_ok());
-    assert!(validate_release_asset_name("RimalcordPhoenixInstaller-windows-x86_64.exe").is_ok());
-    assert!(validate_release_asset_name("RimalcordPhoenixInstaller-linux-x86_64").is_ok());
+    assert!(validate_release_asset_name("RimalcordInstaller-macos-universal.dmg").is_ok());
+    assert!(validate_release_asset_name("RimalcordInstaller-windows-x86_64.exe").is_ok());
+    assert!(validate_release_asset_name("RimalcordInstaller-linux-x86_64").is_ok());
 
     let long_name = "a".repeat(256);
     for bad in [
@@ -251,15 +251,15 @@ fn validates_release_asset_names_and_standalone_selection() {
     let standalone = {
         #[cfg(target_os = "macos")]
         {
-            format!("RimalcordPhoenixInstaller-{pat}.dmg")
+            format!("RimalcordInstaller-{pat}.dmg")
         }
         #[cfg(target_os = "windows")]
         {
-            format!("RimalcordPhoenixInstaller-{pat}.exe")
+            format!("RimalcordInstaller-{pat}.exe")
         }
         #[cfg(all(unix, not(target_os = "macos")))]
         {
-            format!("RimalcordPhoenixInstaller-{pat}")
+            format!("RimalcordInstaller-{pat}")
         }
     };
     let archive = {
@@ -383,8 +383,8 @@ fn parses_releases_atom_and_expanded_assets_safely() {
     let html = r#"
 <ul>
   <li><a href="/lordsilvis/rimalcord-phoenix/releases/download/v1.0.2-nightly.20261210.21/checksums.sha256">checksums</a></li>
-  <li><a href="/lordsilvis/rimalcord-phoenix/releases/download/v1.0.2-nightly.20261210.21/RimalcordPhoenixInstaller-macos-universal.dmg">dmg</a></li>
-  <li><a href="/lordsilvis/rimalcord-phoenix/releases/download/v1.0.2-nightly.20261210.21/RimalcordPhoenixInstaller-windows-x86_64.exe">exe</a></li>
+  <li><a href="/lordsilvis/rimalcord-phoenix/releases/download/v1.0.2-nightly.20261210.21/RimalcordInstaller-macos-universal.dmg">dmg</a></li>
+  <li><a href="/lordsilvis/rimalcord-phoenix/releases/download/v1.0.2-nightly.20261210.21/RimalcordInstaller-windows-x86_64.exe">exe</a></li>
   <li><a href="/lordsilvis/rimalcord-phoenix/releases/download/v1.0.2-nightly.20261210.21/../escape.exe">bad</a></li>
   <li><a href="/other/repo/releases/download/v1.0.2-nightly.20261210.21/evil.exe">other</a></li>
 </ul>"#;
@@ -398,8 +398,8 @@ fn parses_releases_atom_and_expanded_assets_safely() {
         names,
         vec![
             "checksums.sha256",
-            "RimalcordPhoenixInstaller-macos-universal.dmg",
-            "RimalcordPhoenixInstaller-windows-x86_64.exe",
+            "RimalcordInstaller-macos-universal.dmg",
+            "RimalcordInstaller-windows-x86_64.exe",
         ]
     );
     assert!(is_api_fallback_status(403));

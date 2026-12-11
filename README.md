@@ -64,7 +64,7 @@ On classic they're slash commands only you see. On Phoenix you send the command 
 ## Install
 
 1. Get the installer from **[rimals.wtf/download](https://rimals.wtf/download)**, the only official place.
-2. Open it, pick your Discord and press **Install**.
+2. Open it, pick the **Discord Phoenix** or **Classic Discord** tab, choose your Discord and press **Install**. One installer for both.
 3. Restart Discord. rimalcord is in User Settings.
 
 Coming from Vencord? Export your settings there first and uninstall it. Full guide: [rimals.wtf/install](https://rimals.wtf/install).
@@ -73,9 +73,8 @@ Coming from Vencord? Export your settings there first and uninstall it. Full gui
 
 | Folder | What's inside |
 |---|---|
-| `phoenix/` | rimalcord for Discord Phoenix (Rust): mod + installer. Our plugins: `phoenix/plugins/rimals` |
+| `phoenix/` | rimalcord for Discord Phoenix (Rust) and **our own installer** for Phoenix and classic. Our plugins: `phoenix/plugins/rimals` |
 | `classic/` | rimalcord for classic Discord: Vencord + `src/equicordplugins` + our own `src/rimalcordplugins` |
-| `installer/` | the classic installer (Go) |
 | `.github/workflows/` | builds everything and publishes the releases |
 
 The repo is private. GitHub Actions builds everything into this repo's releases, and rimals.wtf hands the files out, so installers and updaters only ever talk to rimals.wtf.
@@ -84,9 +83,8 @@ The repo is private. GitHub Actions builds everything into this repo's releases,
 
 | What | How | Release |
 |---|---|---|
-| Phoenix | push a tag like `v1.0.2` | `v1.0.2` (latest) |
+| Phoenix + the installer | push a tag like `v1.0.2` | `v1.0.2` (latest) |
 | Classic mod | push to `main` with changes in `classic/` | `devbuild` |
-| Classic installer | push a tag like `installer-v1.0.1` | `installer` |
 
 Needs **Settings › Actions › General › Workflow permissions: Read and write**. rimals.wtf needs `RIMALCORD_GITHUB_TOKEN` (read-only, this repo).
 
@@ -94,7 +92,7 @@ Needs **Settings › Actions › General › Workflow permissions: Read and writ
 
 rimalcord stands on the shoulders of:
 
-- [Vencord](https://github.com/Vendicated/Vencord) and its [Installer](https://github.com/Vencord/Installer) (GPL-3.0)
+- [Vencord](https://github.com/Vendicated/Vencord) (GPL-3.0)
 - [Equicord](https://github.com/Equicord/Equicord) (GPL-3.0)
 - [Phencord](https://github.com/aerosstube/phencord) (MIT)
 

@@ -180,6 +180,28 @@ pub fn validate_phoenix_target(app_path: &Path) -> Result<ValidatedPhoenixTarget
     }
 }
 
+/// Every DiscordPhoenix.exe / DiscordDevelopment.exe up to `depth` folders below `root`.
+#[cfg(target_os = "windows")]
+fn find_phoenix_exes(root: &Path, depth: u32) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let Ok(rd) = fs::read_dir(root) else {
+        return out;
+    };
+    for e in rd.flatten() {
+        let p = e.path();
+        let Ok(ft) = e.file_type() else { continue };
+        if ft.is_dir() && depth > 0 {
+            out.extend(find_phoenix_exes(&p, depth - 1));
+        } else if ft.is_file() {
+            let n = e.file_name().to_string_lossy().to_ascii_lowercase();
+            if n == "discordphoenix.exe" || n == "discorddevelopment.exe" {
+                out.push(p);
+            }
+        }
+    }
+    out
+}
+
 pub fn find_all_phoenix_installs() -> Vec<DetectedInstall> {
     let mut found = Vec::new();
     let mut seen = std::collections::HashSet::new();
@@ -280,6 +302,18 @@ pub fn find_all_phoenix_installs() -> Vec<DetectedInstall> {
                 local.join("DiscordPhoenix/DiscordDevelopment.exe"),
                 false,
             );
+            // rimalcord: the official Discord with Phoenix switched on keeps the Phoenix binary
+            // somewhere inside its own folder, so look a few levels deep there too
+            for (dir, label) in [
+                ("Discord", "Discord (Phoenix)"),
+                ("DiscordPTB", "Discord PTB (Phoenix)"),
+                ("DiscordCanary", "Discord Canary (Phoenix)"),
+                ("DiscordPhoenix", "Discord Phoenix"),
+            ] {
+                for exe in find_phoenix_exes(&local.join(dir), 3) {
+                    push_if_valid(label, exe, false);
+                }
+            }
         }
     }
 
