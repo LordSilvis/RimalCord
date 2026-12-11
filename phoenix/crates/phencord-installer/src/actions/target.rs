@@ -127,11 +127,22 @@ pub fn validate_phoenix_target(app_path: &Path) -> Result<ValidatedPhoenixTarget
 
     #[cfg(target_os = "windows")]
     {
-        if !exe_name.eq_ignore_ascii_case("DiscordDevelopment.exe")
+        // rimalcord: the official Discord keeps Phoenix in %LOCALAPPDATA%\Discord\phoenix-<version>\Discord.exe
+        let in_phoenix_dir = canon_exe
+            .parent()
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.to_ascii_lowercase().starts_with("phoenix-"));
+        let official = in_phoenix_dir
+            && ["Discord.exe", "DiscordPTB.exe", "DiscordCanary.exe"]
+                .iter()
+                .any(|n| exe_name.eq_ignore_ascii_case(n));
+        if !official
+            && !exe_name.eq_ignore_ascii_case("DiscordDevelopment.exe")
             && !exe_name.eq_ignore_ascii_case("DiscordPhoenix.exe")
         {
             bail!(
-                "Only DiscordDevelopment.exe / DiscordPhoenix.exe is allowed (got '{}')",
+                "Only Discord Phoenix is allowed: Discord.exe in a phoenix-* folder, DiscordDevelopment.exe or DiscordPhoenix.exe (got '{}')",
                 exe_name
             );
         }
@@ -178,6 +189,28 @@ pub fn validate_phoenix_target(app_path: &Path) -> Result<ValidatedPhoenixTarget
             canon_exe,
         })
     }
+}
+
+/// The newest `phoenix-<version>` folder inside an official Discord install folder.
+#[cfg(target_os = "windows")]
+fn newest_phoenix_dir(root: &Path) -> Option<PathBuf> {
+    let key = |p: &Path| -> Vec<u64> {
+        p.file_name()
+            .and_then(|n| n.to_str())
+            .map(|n| n["phoenix-".len()..].split('.').map(|x| x.parse().unwrap_or(0)).collect())
+            .unwrap_or_default()
+    };
+    fs::read_dir(root)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.is_dir()
+                && p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.to_ascii_lowercase().starts_with("phoenix-"))
+        })
+        .max_by_key(|p| key(p.as_path()))
 }
 
 /// Every DiscordPhoenix.exe / DiscordDevelopment.exe up to `depth` folders below `root`.
@@ -304,15 +337,22 @@ pub fn find_all_phoenix_installs() -> Vec<DetectedInstall> {
             );
             // rimalcord: the official Discord with Phoenix switched on keeps the Phoenix binary
             // somewhere inside its own folder, so look a few levels deep there too
-            for (dir, label) in [
-                ("Discord", "Discord (Phoenix)"),
-                ("DiscordPTB", "Discord PTB (Phoenix)"),
-                ("DiscordCanary", "Discord Canary (Phoenix)"),
-                ("DiscordPhoenix", "Discord Phoenix"),
+            for (dir, label, exe) in [
+                ("Discord", "Discord", "Discord.exe"),
+                ("DiscordPTB", "Discord PTB", "DiscordPTB.exe"),
+                ("DiscordCanary", "Discord Canary", "DiscordCanary.exe"),
             ] {
-                for exe in find_phoenix_exes(&local.join(dir), 3) {
-                    push_if_valid(label, exe, false);
+                if let Some(ver_dir) = newest_phoenix_dir(&local.join(dir)) {
+                    let ver = ver_dir
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .map(|n| n["phoenix-".len()..].to_owned())
+                        .unwrap_or_default();
+                    push_if_valid(&format!("{label} (Phoenix {ver})"), ver_dir.join(exe), false);
                 }
+            }
+            for exe in find_phoenix_exes(&local.join("DiscordPhoenix"), 3) {
+                push_if_valid("Discord Phoenix", exe, false);
             }
         }
     }

@@ -36,6 +36,7 @@ const RC_CITY_JPG: &[u8] = include_bytes!("../../../assets/rimals/city.jpg");
 const RC_FONT_400: &[u8] = include_bytes!("../../../assets/rimals/source-sans-400.woff2");
 const RC_FONT_700: &[u8] = include_bytes!("../../../assets/rimals/source-sans-700.woff2");
 const RC_FONT_900: &[u8] = include_bytes!("../../../assets/rimals/source-sans-900.woff2");
+const RC_HAND: &[u8] = include_bytes!("../../../assets/rimals/hand.woff2");
 
 fn data_uri(mime: &str, bytes: &[u8]) -> String {
     format!(
@@ -59,6 +60,7 @@ fn render_installer_html(icon_uri: &str) -> String {
         .replace("__RC_CITY__", &data_uri("image/jpeg", RC_CITY_JPG))
         .replace("__RC_R__", &data_uri("image/png", RC_R_PNG))
         .replace("__RC_FONT_400__", &data_uri("font/woff2", RC_FONT_400))
+        .replace("__RC_HAND__", &data_uri("font/woff2", RC_HAND))
         .replace("__RC_FONT_700__", &data_uri("font/woff2", RC_FONT_700))
         .replace("__RC_FONT_900__", &data_uri("font/woff2", RC_FONT_900))
 }

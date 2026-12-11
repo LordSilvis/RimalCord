@@ -158,7 +158,9 @@ function VencordSettings() {
                 textColor="white"
                 buttonTitle="Open rimals.wtf"
                 buttonOnClick={() => VencordNative.native.openExternal("https://rimals.wtf")}
-            />
+            >
+                <span className="rc-signed">~ the Rimals team</span>
+            </SpecialCard>
 
             {isPluginDev(user?.id) && (
                 <SpecialCard

@@ -9,6 +9,7 @@
 @font-face { font-family: "RC Sans"; font-weight: 400; src: url(__RC_FONT_400__) format("woff2"); }
 @font-face { font-family: "RC Sans"; font-weight: 700; src: url(__RC_FONT_700__) format("woff2"); }
 @font-face { font-family: "RC Sans"; font-weight: 900; src: url(__RC_FONT_900__) format("woff2"); }
+@font-face { font-family: "RC Hand"; src: url(__RC_HAND__) format("woff2"); }
 .banner { background-image: url(__RC_CITY__); }
 __PHENCORD_INSTALLER_CSS__
 </style>
@@ -32,48 +33,74 @@ __PHENCORD_INSTALLER_CSS__
         <span id="releaseStatus">Checking latest rimalcord build...</span>
       </div>
     </div>
+    <!-- hand-drawn note, like someone wrote on the page with a marker -->
+    <div class="doodle" aria-hidden="true">
+      <span class="sticker">100% free!</span>
+      <span class="doodle-text">made by Rimals
+        <svg width="46" height="34" viewBox="0 0 58 44" fill="none"><path d="M54 6C40 4 22 10 12 30" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M5 22l7 10 9-7" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+    </div>
   </div>
 
   <!-- tabs like the old profile page: pick which Discord you use -->
   <div class="tabs">
     <button class="tab active" data-mode="phoenix" id="tabPhoenix">Discord Phoenix</button>
-    <button class="tab" data-mode="classic" id="tabClassic">Classic Discord</button>
+    <button class="tab" data-mode="classic" id="tabClassic">Classic Discord <span class="tab-new">new!</span></button>
   </div>
 
   <div class="page">
-    <div class="install-card">
-      <div class="card-head">
-        <h2 class="card-title" id="cardTitle">Select a Discord Phoenix Install</h2>
-        <button class="btn-secondary" id="refreshBtn">Refresh</button>
+    <div class="main-col">
+      <div class="install-card">
+        <span class="tape tape-l" aria-hidden="true"></span>
+        <span class="tape tape-r" aria-hidden="true"></span>
+        <div class="card-head">
+          <h2 class="card-title" id="cardTitle">Select a Discord Phoenix Install</h2>
+          <button class="btn-secondary" id="refreshBtn">&#x21bb; Refresh</button>
+        </div>
+        <div class="install-list" id="installList">
+          <div class="empty-note">Scanning for Discord Phoenix installations...</div>
+        </div>
       </div>
-      <div class="install-list" id="installList">
-        <div class="empty-note">Scanning for Discord Phoenix installations...</div>
+
+      <div class="action-bar">
+        <button class="accent-btn btn-green" id="installBtn"><svg viewBox="0 0 24 24" class="bi"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>Install</button>
+        <button class="accent-btn btn-blue" id="repairBtn"><svg viewBox="0 0 24 24" class="bi"><path d="M21 7.5l-3.5 3.5-3-.5-.5-3L17.5 4a5 5 0 0 0-6.4 6.4L3.6 17.9a1.8 1.8 0 0 0 2.5 2.5l7.5-7.5A5 5 0 0 0 21 7.5z" fill="currentColor"/></svg>Repair</button>
+        <button class="accent-btn btn-red" id="uninstallBtn"><svg viewBox="0 0 24 24" class="bi"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7z" fill="currentColor"/></svg>Uninstall</button>
+        <button class="accent-btn btn-aqua" id="phoenixBtn">Download Phoenix</button>
       </div>
     </div>
 
-    <div class="action-bar">
-      <button class="accent-btn btn-green" id="installBtn">Install</button>
-      <button class="accent-btn btn-blue" id="repairBtn">Repair</button>
-      <button class="accent-btn btn-red" id="uninstallBtn">Uninstall</button>
-      <button class="accent-btn btn-aqua" id="phoenixBtn">Download Phoenix</button>
-    </div>
+    <aside class="side-col">
+      <!-- a sticky note with the steps, written by hand -->
+      <div class="note note-yellow">
+        <span class="pin" aria-hidden="true"></span>
+        <p class="note-title">how it works</p>
+        <ol class="note-list">
+          <li>pick your Discord</li>
+          <li>press <b>Install</b></li>
+          <li>open Discord, done!</li>
+        </ol>
+        <p class="note-small">Discord updated and rimalcord is gone? Just press <b>Repair</b>.</p>
+      </div>
+      <div class="note note-pink">
+        <span class="pin pin-blue" aria-hidden="true"></span>
+        <p class="note-title">heads up!</p>
+        <p class="note-small">rimalcord is <b>not</b> made by Discord. Client mods are against Discord's rules, so use it at your own risk.</p>
+      </div>
+    </aside>
+  </div>
 
-    <div class="warning">
-      <b>Heads up:</b> rimalcord is not associated with Discord. Client mods are not allowed by Discord's Terms of Service, use it at your own risk.
-    </div>
-
-    <div class="footer">
-      <span class="phoenix-only">
-        <button class="footer-link" id="sigscanLink">Check Compatibility</button>
-        <span class="sep">|</span>
-        <button class="footer-link" id="launchLink">Launch rimalcord</button>
-        <span class="sep">|</span>
-        <button class="footer-link" id="safeLink">Launch Safe Mode</button>
-        <span class="sep">|</span>
-      </span>
-      <button class="footer-link danger" id="purgeLink">Remove everything</button>
-      <span class="footer-site">rimals.wtf</span>
-    </div>
+  <div class="footer">
+    <span class="phoenix-only">
+      <button class="footer-link" id="sigscanLink">Check Compatibility</button>
+      <span class="sep">|</span>
+      <button class="footer-link" id="launchLink">Launch rimalcord</button>
+      <span class="sep">|</span>
+      <button class="footer-link" id="safeLink">Launch Safe Mode</button>
+      <span class="sep">|</span>
+    </span>
+    <button class="footer-link danger" id="purgeLink">Remove everything</button>
+    <span class="footer-site"><span class="signed">~ the Rimals team</span></span>
   </div>
 
   <div class="modal-backdrop" id="modalBackdrop">

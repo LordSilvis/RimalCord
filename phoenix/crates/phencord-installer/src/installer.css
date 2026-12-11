@@ -366,3 +366,66 @@
   .phoenix-only { display: contents; }
   body.classic .phoenix-only { display: none; }
   .footer-link.danger { color: var(--red); }
+
+  /* self-made touches: marker notes, stickers, a signature */
+  .banner { position: relative; }
+  .doodle { position: absolute; right: 26px; top: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .sticker {
+    display: inline-block; transform: rotate(-6deg);
+    background: var(--green); color: #fff; font-family: "RC Hand", cursive; font-size: 17px;
+    padding: 1px 10px; border: 3px solid #fff; border-radius: 4px; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+  }
+  .doodle-text { display: flex; align-items: flex-end; gap: 4px; font-family: "RC Hand", cursive; font-size: 22px; color: #fff; transform: rotate(-4deg); }
+  .doodle-text svg { transform: scaleX(-1) rotate(-20deg); margin-bottom: -10px; }
+  .tab-new {
+    display: inline-block; transform: rotate(-8deg) translateY(-2px); margin-left: 4px;
+    background: var(--red); color: #fff; font-family: "RC Hand", cursive; font-size: 13px; font-weight: 400;
+    padding: 0 6px; border: 2px solid #fff; border-radius: 3px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+  }
+  .signed { font-family: "RC Hand", cursive; font-size: 18px; color: var(--blue); font-weight: 400; margin-right: 8px; display: inline-block; transform: rotate(-3deg); }
+
+  /* ---- layout: list on the left, sticky notes on the right ---- */
+  .page { display: grid; grid-template-columns: 1fr 200px; gap: 16px; padding: 16px 20px 6px; }
+  .main-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .side-col { display: flex; flex-direction: column; gap: 14px; padding-top: 4px; }
+  .install-card { position: relative; overflow: visible; }
+  .install-list { border-radius: 0 0 3px 3px; }
+  .action-bar { grid-template-columns: 1.4fr 1fr 1fr; }
+  .action-bar .btn-aqua { grid-column: 1 / -1; height: 34px; font-size: 14px; }
+  body.classic .action-bar .btn-aqua { display: none; }
+  .accent-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .bi { width: 20px; height: 20px; }
+  .footer { padding: 4px 20px 10px; }
+
+  /* masking tape holding the card down */
+  .tape {
+    position: absolute; top: -9px; width: 70px; height: 20px; z-index: 3;
+    background: rgba(255, 236, 170, 0.85);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 4% 96%, 0 55%);
+  }
+  .tape-l { left: 18px; transform: rotate(-7deg); }
+  .tape-r { right: -20px; top: -4px; transform: rotate(38deg); }
+
+  /* sticky notes */
+  .note {
+    position: relative; padding: 18px 14px 12px; color: #3a3320;
+    box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.12);
+  }
+  .note-yellow { background: #fff6a8; transform: rotate(-2deg); }
+  .note-pink { background: #ffd6e0; transform: rotate(1.6deg); color: #4a2430; }
+  .note::after {
+    /* the curled corner */
+    content: ""; position: absolute; right: 0; bottom: 0; width: 22px; height: 22px;
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.12) 0 50%, #f2f2f2 50%);
+  }
+  .pin {
+    position: absolute; top: -7px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ff8a80, #e2231a 60%, #a3140e);
+    box-shadow: 0 2px 2px rgba(0, 0, 0, 0.35);
+  }
+  .pin-blue { background: radial-gradient(circle at 35% 35%, #8fd6ff, #00a2ff 60%, #0070b3); }
+  .note-title { margin: 0 0 4px; font-family: "RC Hand", cursive; font-size: 24px; line-height: 1; }
+  .note-list { margin: 0; padding-left: 20px; font-family: "RC Hand", cursive; font-size: 18px; line-height: 1.35; }
+  .note-list b { font-family: "RC Sans", sans-serif; font-size: 15px; }
+  .note-small { margin: 6px 0 0; font-size: 12.5px; line-height: 1.35; }

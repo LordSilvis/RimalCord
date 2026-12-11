@@ -99,7 +99,30 @@ pub fn install_phencord(phoenix_app: &Path, repair: bool) -> Result<String> {
     }
     #[cfg(target_os = "windows")]
     {
+        // rimalcord: your normal Discord is patched in place, its own shortcut already starts it,
+        // so no extra "Discord Phoenix (rimalcord)" entry
+        let official = target
+            .canon_exe
+            .parent()
+            .and_then(|p| p.file_name())
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.to_ascii_lowercase().starts_with("phoenix-"));
+        if official {
+            // a running Discord keeps its exe locked
+            if let Some(name) = target.canon_exe.file_name() {
+                let _ = std::process::Command::new("taskkill")
+                    .arg("/F")
+                    .arg("/IM")
+                    .arg(name)
+                    .output();
+                std::thread::sleep(std::time::Duration::from_millis(1500));
+            }
+        }
         let mut msg = patcher::patch_install(&target.canon_app, &loader)?;
+        if official {
+            msg.push_str(" (open Discord like always, rimalcord loads with it; after a Discord update press Repair)");
+            return Ok(msg);
+        }
         let launcher = resolve_bundled_binary(launcher_name());
         if let Err(e) = phencord_common::windows_shell::register_windows_installation(
             &target.canon_exe,

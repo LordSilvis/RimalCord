@@ -1,7 +1,7 @@
 /* rimalcord: the rimalcord settings in the old (2016) rimals look.
    only touches rimalcord's own settings pages (.vc-settings-tab and its cards and modals) */
 
-@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;900&family=Mansalva&display=swap");
 
 .vc-settings-tab,
 .vc-settings-tab *,
@@ -71,4 +71,20 @@
 
 .vc-settings-tab a {
     color: #00a2ff;
+}
+
+/* self-made touches: a marker signature on the Rimals card and a blue marker line under the page titles */
+.rc-signed {
+    display: inline-block;
+    margin-top: 6px;
+    font-family: Mansalva, "Comic Sans MS", cursive !important;
+    font-size: 20px;
+    color: #fff;
+    transform: rotate(-3deg);
+}
+
+.vc-settings-tab h2:first-of-type {
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'><path d='M2 8 C 40 2, 70 11, 105 6 S 170 3, 198 7' fill='none' stroke='%2300a2ff' stroke-width='3.5' stroke-linecap='round'/></svg>") left bottom / 100% 8px no-repeat;
+    padding-bottom: 6px;
+    display: inline-block;
 }
