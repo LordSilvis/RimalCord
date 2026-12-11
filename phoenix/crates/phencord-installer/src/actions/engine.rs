@@ -58,7 +58,14 @@ pub fn install_engine() -> Result<String> {
     if bytes.len() < 1024 || &bytes[..2] != b"MZ" {
         bail!("rimals.wtf sent something that isn't a Windows program, so it wasn't started.");
     }
-    let path = std::env::temp_dir().join("RimalCord-Phoenix-setup.exe");
+    // saved into RimalCord's own folder, not Temp: a program that drops an exe into Temp and starts it is
+    // exactly what virus scanners look for
+    let dir = std::env::var_os("LOCALAPPDATA")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir)
+        .join("RimalCord");
+    std::fs::create_dir_all(&dir).with_context(|| format!("Could not create {}", dir.display()))?;
+    let path = dir.join("RimalCord-Phoenix-setup.exe");
     std::fs::write(&path, &bytes).with_context(|| format!("Could not save {}", path.display()))?;
     std::process::Command::new(&path)
         .creation_flags(0x0000_0008) // detached: it keeps running after the installer closes

@@ -259,6 +259,7 @@ pub fn sync(app: &Path, launcher: &Path, remove: bool) -> misstep::Result<()> {
 
 /// Points Discord's own shortcuts at `launcher`. Runs on every start, since
 /// Discord's setup and a new pin write them again.
+#[allow(dead_code, reason = "rimalcord leaves Discord's own shortcuts alone")]
 pub fn route(app: &Path, launcher: &Path) -> misstep::Result<()> {
    init_com()?;
    // Every shortcut in these folders is read, so one that fails to load

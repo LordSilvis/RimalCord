@@ -1086,11 +1086,10 @@ mod windows {
       // never counts as a fresh copy): the "RimalCord" Start Menu entry is
       // there, the "access gate only" one isn't.
       let _ = crate::shortcuts::sync(app, &launcher, false);
-      // Discord's own shortcuts start it at the access gate while this fails.
-      // Routed shortcuts start the saved install, so only its are routed.
-      if saved_app(home).as_deref() == Some(app) {
-         let _ = crate::shortcuts::route(app, &launcher);
-      }
+      // rimalcord: Discord's own shortcuts are left alone. Rewriting another
+      // program's shortcuts is what malware does to stay on a PC, and Windows
+      // Defender flags it; RimalCord starts from its own "RimalCord" entry.
+      let _ = saved_app(home);
       let dll = home.join("phoenix.dll");
       let auto = auto_update(local, app);
       let installed = fs::read_to_string(home.join("version.txt")).unwrap_or_default();
