@@ -334,11 +334,39 @@ fn fetch_github_api_or_fallback(
     url: &str,
     context_msg: &str,
 ) -> Result<Option<ureq::Response>> {
-    match agent
-        .get(url)
-        .set("Accept", "application/vnd.github+json")
-        .call()
-    {
+    // rimalcord: rimals.wtf may answer with a redirect (e.g. to www.rimals.wtf). Follow it a few times,
+    // but only to rimals.wtf itself.
+    let mut url = url.to_owned();
+    for _ in 0..4 {
+        let res = agent
+            .get(&url)
+            .set("Accept", "application/vnd.github+json")
+            .call();
+        if let Ok(resp) = &res {
+            if (300..400).contains(&resp.status()) {
+                let loc = resp.header("location").unwrap_or_default();
+                let next = if loc.starts_with('/') {
+                    format!("https://rimals.wtf{loc}")
+                } else {
+                    loc.to_owned()
+                };
+                if !(next.starts_with("https://rimals.wtf/") || next.starts_with("https://www.rimals.wtf/")) {
+                    bail!("rimals.wtf redirected to an unexpected place: {next}");
+                }
+                url = next;
+                continue;
+            }
+        }
+        return handle_release_response(res, context_msg);
+    }
+    bail!("rimals.wtf redirected too many times")
+}
+
+fn handle_release_response(
+    res: std::result::Result<ureq::Response, ureq::Error>,
+    context_msg: &str,
+) -> Result<Option<ureq::Response>> {
+    match res {
         Ok(resp) => Ok(Some(resp)),
         // rimalcord: the repo is private, so github.com can never answer for it. say what rimals.wtf said instead
         Err(ureq::Error::Status(404, _)) => {

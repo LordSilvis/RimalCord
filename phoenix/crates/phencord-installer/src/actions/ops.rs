@@ -99,39 +99,12 @@ pub fn install_phencord(phoenix_app: &Path, repair: bool) -> Result<String> {
     }
     #[cfg(target_os = "windows")]
     {
-        // rimalcord: your normal Discord is patched in place, its own shortcut already starts it,
-        // so no extra "Discord Phoenix (rimalcord)" entry
-        let official = target
-            .canon_exe
-            .parent()
-            .and_then(|p| p.file_name())
-            .and_then(|n| n.to_str())
-            .is_some_and(|n| n.to_ascii_lowercase().starts_with("phoenix-"));
-        // a running Discord (also the one in the tray) keeps its exe locked: close it and try a few times
-        let mut tries = 0;
-        let mut msg = loop {
-            if official {
-                close_official_discord(&target.canon_exe);
-            }
-            match patcher::patch_install(&target.canon_app, &loader) {
-                Ok(m) => break m,
-                Err(e) if official && tries < 6 => {
-                    tries += 1;
-                    log_retry(&e);
-                    std::thread::sleep(std::time::Duration::from_millis(1000));
-                }
-                Err(e) if official => {
-                    return Err(e.context(
-                        "Discord is still running. Quit it from the tray (right-click the icon next to the clock, Quit Discord) and press Install again.",
-                    ))
-                }
-                Err(e) => return Err(e),
-            }
-        };
-        if official {
-            msg.push_str(" (open Discord like always, rimalcord loads with it; after a Discord update press Repair)");
-            return Ok(msg);
+        // rimalcord: the official Discord with Phoenix is never changed on disk (Discord checks its files and
+        // would fall back to the old app); it is started through the launcher instead
+        if super::official::is_official_exe(&target.canon_exe) {
+            return super::official::install_official(&target.canon_app, &target.canon_exe, &paths, &loader);
         }
+        let mut msg = patcher::patch_install(&target.canon_app, &loader)?;
         let launcher = resolve_bundled_binary(launcher_name());
         if let Err(e) = phencord_common::windows_shell::register_windows_installation(
             &target.canon_exe,
@@ -151,52 +124,6 @@ pub fn install_phencord(phoenix_app: &Path, repair: bool) -> Result<String> {
     }
 }
 
-#[cfg(target_os = "windows")]
-fn log_retry(e: &anyhow::Error) {
-    eprintln!("rimalcord: patch attempt failed, retrying: {e:#}");
-}
-
-/// Closes every Discord process of this install (main, helpers, the updater) so its files unlock.
-#[cfg(target_os = "windows")]
-fn close_official_discord(exe: &Path) {
-    let name = exe.file_name().and_then(|n| n.to_str()).unwrap_or("Discord.exe");
-    let stem = name.trim_end_matches(".exe");
-    // only Discord's own processes; other apps also ship an Update.exe, so that one is left alone
-    for image in [name.to_owned(), format!("{stem} Helper*")] {
-        let _ = Command::new("taskkill").args(["/F", "/T", "/IM", &image]).output();
-    }
-    std::thread::sleep(std::time::Duration::from_millis(1200));
-}
-
-/// Starts an official Discord the way its own shortcut does, through Update.exe when it is there.
-#[cfg(target_os = "windows")]
-fn launch_official(exe: &Path, safe_mode: bool) -> Option<Result<String>> {
-    let dir = exe.parent()?;
-    let is_official = dir
-        .file_name()
-        .and_then(|n| n.to_str())
-        .is_some_and(|n| n.to_ascii_lowercase().starts_with("phoenix-"));
-    if !is_official {
-        return None;
-    }
-    let update = dir.parent().map(|p| p.join("Update.exe"));
-    let name = exe.file_name()?.to_string_lossy().into_owned();
-    let mut cmd = match update.filter(|u| u.is_file()) {
-        Some(u) => {
-            let mut c = Command::new(u);
-            c.arg("--processStart").arg(&name);
-            c
-        }
-        None => Command::new(exe),
-    };
-    cmd.current_dir(dir).env("PHENCORD_SAFE_MODE", if safe_mode { "1" } else { "0" });
-    Some(
-        cmd.spawn()
-            .map(|_| "Discord is starting. Give it a few seconds, the rimalcord section is in User Settings.".to_owned())
-            .context("Failed to start Discord"),
-    )
-}
-
 pub fn uninstall_phencord(phoenix_app: &Path) -> Result<String> {
     let target = validate_phoenix_target(phoenix_app)?;
     if let Ok(paths) = PhencordPaths::resolve() {
@@ -209,6 +136,9 @@ pub fn uninstall_phencord(phoenix_app: &Path) -> Result<String> {
     }
     #[cfg(target_os = "windows")]
     {
+        if super::official::is_official_exe(&target.canon_exe) {
+            return super::official::uninstall_official(&target.canon_app, &target.canon_exe);
+        }
         let msg = patcher::unpatch_install(&target.canon_app)?;
         phencord_common::windows_shell::unregister_windows_installation();
         Ok(msg)
@@ -249,10 +179,8 @@ pub fn launch_phencord(phoenix_app: &Path, safe_mode: bool) -> Result<String> {
     #[cfg(target_os = "windows")]
     {
         let launch_exe = phencord_common::windows_shell::strip_verbatim_prefix(&target.canon_exe);
-        if patcher::is_patched(&launch_exe) {
-            if let Some(res) = launch_official(&launch_exe, safe_mode) {
-                return res;
-            }
+        if super::official::is_official_exe(&target.canon_exe) {
+            return super::official::launch_official(&target.canon_app, safe_mode);
         }
         if !patcher::is_patched(&launch_exe) {
             if let Some(launcher) = resolve_bundled_binary("phencord.exe") {

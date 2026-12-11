@@ -215,6 +215,12 @@ mod imp {
     }
 
     fn create_start_menu_shortcut(phoenix_exe: &Path) -> Result<()> {
+        create_shortcut(phoenix_exe, None, phoenix_exe)
+    }
+
+    /// rimalcord: a Start Menu shortcut that runs `target` with `args`, showing the icon of `icon_exe`.
+    fn create_shortcut(target: &Path, args: Option<&str>, icon_exe: &Path) -> Result<()> {
+        let phoenix_exe = target;
         let Some(lnk_path) = start_menu_shortcut_path() else {
             return Ok(());
         };
@@ -226,11 +232,13 @@ mod imp {
             .parent()
             .map(Path::to_path_buf)
             .unwrap_or_else(|| PathBuf::from("."));
-        let icon_path = clean_exe
+        let clean_icon = strip_verbatim_prefix(icon_exe);
+        let icon_path = clean_icon
             .parent()
             .map(|d| d.join("app.ico"))
             .filter(|p| p.is_file())
-            .unwrap_or_else(|| clean_exe.clone());
+            .unwrap_or_else(|| clean_icon.clone());
+        let args_w = to_wide(OsStr::new(args.unwrap_or("")));
 
         // Declared first so `_com` drops (calling `CoUninitialize`) strictly after `shell_link` and `persist`.
         let _com = ComGuard::init_sta()?;
@@ -272,8 +280,13 @@ mod imp {
             let set_workdir = std::mem::transmute::<*const c_void, SetStrFn>(*vtbl.add(9));
             let set_icon = std::mem::transmute::<*const c_void, SetIconFn>(*vtbl.add(17));
             let set_path = std::mem::transmute::<*const c_void, SetStrFn>(*vtbl.add(20));
+            // IShellLinkW slot 11 = SetArguments
+            let set_args = std::mem::transmute::<*const c_void, SetStrFn>(*vtbl.add(11));
 
             let mut hr_step = set_path(shell_link.0, exe_w.as_ptr());
+            if hr_step >= 0 && args.is_some() {
+                hr_step = set_args(shell_link.0, args_w.as_ptr());
+            }
             if hr_step >= 0 {
                 hr_step = set_workdir(shell_link.0, dir_w.as_ptr());
             }
@@ -331,6 +344,33 @@ mod imp {
         Ok(())
     }
 
+    /// rimalcord: sets up the official Discord with Phoenix WITHOUT touching Discord's files. Copies the
+    /// launcher and loader into `<home>\bin` and adds a Start Menu entry that starts Discord through
+    /// the launcher (`phencord.exe run --app <Discord folder>`), which loads rimalcord into memory only.
+    pub fn register_official_launcher(
+        paths: &PhencordPaths,
+        discord_root: &Path,
+        discord_exe: &Path,
+        launcher_src: &Path,
+        loader_src: &Path,
+        loader_name: &str,
+    ) -> Result<PathBuf> {
+        let bin_dir = paths.root.join("bin");
+        fs::create_dir_all(&bin_dir).context("could not create the rimalcord bin folder")?;
+        let launcher = bin_dir.join("phencord.exe");
+        for (src, dest) in [(launcher_src, launcher.clone()), (loader_src, bin_dir.join(loader_name))] {
+            let src_clean = strip_verbatim_prefix(src);
+            if src_clean != strip_verbatim_prefix(&dest) {
+                fs::copy(&src_clean, &dest)
+                    .with_context(|| format!("could not copy {}", src_clean.display()))?;
+            }
+        }
+        let root = strip_verbatim_prefix(discord_root);
+        let args = format!("run --app \"{}\"", root.display());
+        create_shortcut(&launcher, Some(&args), discord_exe)?;
+        Ok(launcher)
+    }
+
     /// Removes the Windows Control Panel Uninstall registry key and Start Menu shortcut.
     pub fn unregister_windows_installation() {
         let _ = RegKey::predef(HKEY_CURRENT_USER).delete_subkey_all(UNINSTALL_SUBKEY);
@@ -341,7 +381,9 @@ mod imp {
 }
 
 #[cfg(target_os = "windows")]
-pub use imp::{register_windows_installation, unregister_windows_installation};
+pub use imp::{
+    register_official_launcher, register_windows_installation, unregister_windows_installation,
+};
 
 #[cfg(test)]
 mod tests {

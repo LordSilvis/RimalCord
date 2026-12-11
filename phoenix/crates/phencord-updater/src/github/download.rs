@@ -76,6 +76,7 @@ pub fn validate_github_url(url: &str) -> Result<()> {
     if !matches!(
         host.as_str(),
         "rimals.wtf"
+            | "www.rimals.wtf"
             | "github.com"
             | "objects.githubusercontent.com"
             | "release-assets.githubusercontent.com"

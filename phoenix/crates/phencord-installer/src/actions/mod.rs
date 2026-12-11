@@ -1,6 +1,7 @@
 mod classic;
 #[cfg(test)]
 mod classic_tests;
+mod official;
 mod ops;
 mod payload;
 mod purge;

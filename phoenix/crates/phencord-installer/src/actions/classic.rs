@@ -279,9 +279,8 @@ pub fn download_classic_build() -> Result<String> {
             .with_context(|| {
                 format!("The classic build has no {file} yet. Try again in a few minutes.")
             })?;
-        if !asset
-            .browser_download_url
-            .starts_with("https://rimals.wtf/")
+        if !(asset.browser_download_url.starts_with("https://rimals.wtf/")
+            || asset.browser_download_url.starts_with("https://www.rimals.wtf/"))
         {
             bail!("Refusing to download {file} from outside rimals.wtf");
         }

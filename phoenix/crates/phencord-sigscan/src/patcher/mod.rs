@@ -19,7 +19,6 @@ mod tests;
 #[cfg(target_os = "windows")]
 mod windows;
 
-#[cfg(any(target_os = "macos", target_os = "windows"))]
 use std::fs;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use std::io::Read;
@@ -103,6 +102,32 @@ pub(super) fn read_header_prefix(file: &mut fs::File) -> Result<Vec<u8>> {
     Ok(buf)
 }
 
+/// The newest `phoenix-<version>\Discord*.exe` inside an official Discord install folder.
+pub fn newest_official_phoenix_exe(root: &Path) -> Option<PathBuf> {
+    let version = |p: &Path| -> Vec<u64> {
+        p.file_name()
+            .and_then(|n| n.to_str())
+            .and_then(|n| n.get("phoenix-".len()..))
+            .map(|v| v.split('.').map(|x| x.parse().unwrap_or(0)).collect())
+            .unwrap_or_default()
+    };
+    let dir = fs::read_dir(root)
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.is_dir()
+                && p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.to_ascii_lowercase().starts_with("phoenix-"))
+        })
+        .max_by_key(|p| version(p.as_path()))?;
+    ["Discord.exe", "DiscordPTB.exe", "DiscordCanary.exe"]
+        .iter()
+        .map(|n| dir.join(n))
+        .find(|p| p.is_file())
+}
+
 /// Resolves the main executable file inside a Discord Phoenix bundle or directory.
 pub fn resolve_executable(app_path: &Path) -> Result<PathBuf> {
     if app_path.is_file() {
@@ -118,6 +143,11 @@ pub fn resolve_executable(app_path: &Path) -> Result<PathBuf> {
         if c.is_file() {
             return Ok(c);
         }
+    }
+    // rimalcord: the official Discord folder keeps Phoenix in phoenix-<version>\Discord.exe. Always take the
+    // newest one, so a shortcut to the Discord folder keeps working after Discord updates itself.
+    if let Some(exe) = newest_official_phoenix_exe(app_path) {
+        return Ok(exe);
     }
     bail!(
         "Discord Phoenix executable not found inside {}",
@@ -186,5 +216,23 @@ pub fn unpatch_install(app_path: &Path) -> Result<String> {
     #[cfg(target_os = "windows")]
     {
         windows::unpatch_install(&exe, exe_dir)
+    }
+}
+
+#[cfg(test)]
+mod rimalcord_official_tests {
+    use super::*;
+
+    #[test]
+    fn newest_phoenix_folder_wins() {
+        let root = std::env::temp_dir().join(format!("rc-official-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        for v in ["phoenix-2.0.99999", "phoenix-2.0.101321", "phoenix-2.0.100000", "app-1.0.9187"] {
+            fs::create_dir_all(root.join(v)).unwrap();
+            fs::write(root.join(v).join("Discord.exe"), b"MZ").unwrap();
+        }
+        let exe = resolve_executable(&root).unwrap();
+        assert!(exe.ends_with("phoenix-2.0.101321/Discord.exe"), "{}", exe.display());
+        let _ = fs::remove_dir_all(&root);
     }
 }

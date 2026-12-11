@@ -113,5 +113,10 @@ pub fn plugin_support(plugin_id: &str) -> PluginSupport {
     if NOT_YET_WORKING_IDS.contains(&cid) {
         return PluginSupport::NotYetWorking;
     }
+    // rimalcord: a plugin that subscribes to no hook at all can't do anything on Phoenix yet,
+    // so say so instead of showing a switch that does nothing
+    if super::registry::find_spec(cid).is_some_and(|s| s.capabilities.is_empty() && !s.required) {
+        return PluginSupport::NotYetWorking;
+    }
     PluginSupport::Native
 }

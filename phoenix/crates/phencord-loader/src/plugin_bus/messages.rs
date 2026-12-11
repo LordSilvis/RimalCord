@@ -253,7 +253,24 @@ pub(super) unsafe extern "C" fn detour_trigger_typing(
 
 /// Runs `FakeNitro` + all enabled native outgoing-message plugins on `raw` JSON bytes.
 /// Parses JSON at most once across all enabled plugins.
+/// rimalcord: logs the first message of each kind that reaches the plugins, so a log shows
+/// right away whether the message hooks fire on this Discord build at all.
+fn note_first(kind: &'static str, flag: &std::sync::atomic::AtomicBool, changed: bool) {
+    if !flag.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        log::info!("plugin_bus: first {kind} message reached the plugins (changed by a plugin: {changed})");
+    }
+}
+static SEEN_OUTGOING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static SEEN_INCOMING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static SEEN_EDIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 pub fn dispatch_outgoing_json(raw: &[u8]) -> Option<Vec<u8>> {
+    let out = dispatch_outgoing_json_inner(raw);
+    note_first("outgoing", &SEEN_OUTGOING, out.is_some());
+    out
+}
+
+fn dispatch_outgoing_json_inner(raw: &[u8]) -> Option<Vec<u8>> {
     let mut current: Option<Vec<u8>> = crate::fakenitro::rewrite_outgoing_bytes(raw);
     let has_other = crate::plugins::has_active_cap(HookCaps::OUTGOING_MESSAGE);
     if !has_other {
@@ -273,6 +290,12 @@ pub fn dispatch_outgoing_json(raw: &[u8]) -> Option<Vec<u8>> {
 
 /// Runs `FakeNitro` + all enabled native edit-message plugins on edited message text.
 pub fn dispatch_edit_content(text: &str) -> Option<String> {
+    let out = dispatch_edit_content_inner(text);
+    note_first("edit", &SEEN_EDIT, out.is_some());
+    out
+}
+
+fn dispatch_edit_content_inner(text: &str) -> Option<String> {
     let mut buf = crate::fakenitro::rewrite_edit_text(text);
     if !crate::plugins::has_active_cap(HookCaps::EDIT_MESSAGE) {
         return buf;
@@ -288,6 +311,12 @@ pub fn dispatch_edit_content(text: &str) -> Option<String> {
 
 /// Runs `FakeNitro` + all enabled native incoming-message plugins on `raw` Message JSON bytes.
 pub fn dispatch_incoming_json(raw: &[u8]) -> Option<Vec<u8>> {
+    let out = dispatch_incoming_json_inner(raw);
+    note_first("incoming", &SEEN_INCOMING, out.is_some());
+    out
+}
+
+fn dispatch_incoming_json_inner(raw: &[u8]) -> Option<Vec<u8>> {
     let mut current: Option<Vec<u8>> = crate::fakenitro::rewrite_incoming_bytes(raw);
     if !crate::plugins::has_active_cap(HookCaps::INCOMING_MESSAGE) {
         return current;

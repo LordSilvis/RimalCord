@@ -245,7 +245,8 @@ pub fn find_all_phoenix_installs() -> Vec<DetectedInstall> {
         }
         let canon = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
         if seen.insert(canon) {
-            let patched = patcher::is_patched(&path);
+            // rimalcord: the official Discord is never patched on disk, it is marked as set up instead
+            let patched = patcher::is_patched(&path) || super::official::is_marked(&path);
             found.push(DetectedInstall {
                 label: label.to_owned(),
                 path: path.display().to_string(),
@@ -342,13 +343,18 @@ pub fn find_all_phoenix_installs() -> Vec<DetectedInstall> {
                 ("DiscordPTB", "Discord PTB", "DiscordPTB.exe"),
                 ("DiscordCanary", "Discord Canary", "DiscordCanary.exe"),
             ] {
-                if let Some(ver_dir) = newest_phoenix_dir(&local.join(dir)) {
+                // the whole Discord folder, not one phoenix-<version> folder: it keeps working after updates
+                let root = local.join(dir);
+                if let Some(ver_dir) = newest_phoenix_dir(&root) {
+                    if !ver_dir.join(exe).is_file() {
+                        continue;
+                    }
                     let ver = ver_dir
                         .file_name()
                         .and_then(|n| n.to_str())
                         .map(|n| n["phoenix-".len()..].to_owned())
                         .unwrap_or_default();
-                    push_if_valid(&format!("{label} (Phoenix {ver})"), ver_dir.join(exe), false);
+                    push_if_valid(&format!("{label} (Phoenix {ver})"), root, false);
                 }
             }
             for exe in find_phoenix_exes(&local.join("DiscordPhoenix"), 3) {

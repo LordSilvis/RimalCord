@@ -1,4 +1,6 @@
 #![cfg_attr(not(target_os = "windows"), forbid(unsafe_code))]
+// rimalcord: started from the Start Menu entry, so no black console window on Windows (release builds)
+#![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
 
 mod platform;
 
