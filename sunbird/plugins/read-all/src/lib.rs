@@ -5,7 +5,13 @@ use std::cell::{
 
 use exports::sunbird::plugin::ui_handler;
 use sunbird::plugin::{
-   discord_write::command,
+   discord::get,
+   discord_write::{
+      Write,
+      WriteMethod,
+      command,
+      send,
+   },
    json::Value,
    log::{
       Level,
@@ -185,14 +191,91 @@ async fn read_all() -> Result<(), String> {
    Ok(())
 }
 
+// ---------- rimalcord: when this Discord has no command layer ----------
+// Some Discord builds don't let RimalCord find the client's own named commands (`list_guilds`, `ack_guilds`).
+// Then it does what Discord's own "Mark as read" does over the API: it reads each server's channels and marks
+// their newest message as read, a hundred channels at a time.
+
+/// Channel kinds that hold messages: text, voice text, announcement, thread kinds, stage text and forum posts.
+const READABLE: [u64; 8] = [0, 2, 5, 10, 11, 12, 13, 15];
+
+async fn api(path: &str) -> Result<Value, String> {
+   let response = get(path.to_owned()).await.map_err(|err| format!("Discord didn't answer ({err:?})"))?;
+   if !(200..300).contains(&response.status) {
+      return Err(format!("Discord said {} for {path}", response.status));
+   }
+   Value::parse(&response.body).ok_or_else(|| format!("{path} isn't JSON"))
+}
+
+async fn read_all_by_api() -> Result<(), String> {
+   let options = Options::load();
+   let blacklist = options
+      .blacklisted_guild_ids
+      .split(',')
+      .map(str::trim)
+      .filter(|id| !id.is_empty())
+      .map(str::to_owned)
+      .collect::<Vec<_>>();
+   let guilds = api("/users/@me/guilds?limit=200")
+      .await?
+      .items()
+      .iter()
+      .filter_map(|guild| guild.get("id")?.text())
+      .filter(|id| !blacklist.contains(id))
+      .collect::<Vec<String>>();
+   let mut states = Vec::new();
+   let mut servers = 0usize;
+   for guild in &guilds {
+      let Ok(channels) = api(&format!("/guilds/{guild}/channels")).await else {
+         continue;
+      };
+      let before = states.len();
+      for channel in channels.items() {
+         let kind = channel.get("type").and_then(|kind| kind.unsigned()).unwrap_or(99);
+         let (Some(id), Some(last)) = (
+            channel.get("id").and_then(|id| id.text()),
+            channel.get("last_message_id").and_then(|id| id.text()),
+         ) else {
+            continue;
+         };
+         let digits = |text: &str| !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
+         if READABLE.contains(&kind) && digits(&id) && digits(&last) {
+            states.push(format!(r#"{{"channel_id":"{id}","message_id":"{last}","read_state_type":0}}"#));
+         }
+      }
+      if states.len() > before {
+         servers += 1;
+      }
+   }
+   if states.is_empty() {
+      toast("No unread servers");
+      return Ok(());
+   }
+   for chunk in states.chunks(100) {
+      let response = send(Write {
+         method: WriteMethod::Post,
+         path:   "/read-states/ack-bulk".to_owned(),
+         body:   Some(format!(r#"{{"read_states":[{}]}}"#, chunk.join(","))),
+      })
+      .await
+      .map_err(|err| format!("Discord didn't answer ({err:?})"))?;
+      if !(200..300).contains(&response.status) {
+         return Err(format!("Discord said {} to marking as read", response.status));
+      }
+   }
+   let muted = if options.include_muted { "" } else { " (muted ones too: this Discord doesn't say which are muted)" };
+   toast(&format!("Marked {} as read{muted}", plural(servers, "server")));
+   Ok(())
+}
+
 struct ReadAll;
 
 #[sunbird_sdk::plugin(
    platform: "desktop",
-   grants: [discord_write],
+   grants: [discord_read, discord_write],
    settings: Options,
    description: "Adds a button under Home in the server list that marks every server as read (Desktop)",
-   version: "1.1.1",
+   version: "1.2.0",
    author: "acasamit, toxin.zero",
 )]
 impl Plugin for ReadAll {
@@ -215,8 +298,12 @@ impl Plugin for ReadAll {
          return;
       }
       if let Err(err) = read_all().await {
-         write(Level::Warn, &format!("read-all: {err}"));
-         toast("Couldn't mark servers as read");
+         // rimalcord: no command layer on this Discord build, so the same thing over Discord's API
+         write(Level::Info, &format!("read-all: {err}, marking as read over the API instead"));
+         if let Err(err) = read_all_by_api().await {
+            write(Level::Warn, &format!("read-all: {err}"));
+            toast("Couldn't mark servers as read");
+         }
       }
       BUSY.set(false);
    }

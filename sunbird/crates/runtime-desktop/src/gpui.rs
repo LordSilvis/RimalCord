@@ -1937,14 +1937,20 @@ pub fn wrap_with_accessories(
    let mut orig = unsafe { ptr::read(sret) };
 
    let mut outer = b.v_stack(2.0);
+   // rimalcord: with a theme on, the row keeps the theme's own background. Themes draw their own message
+   // backgrounds, avatar decorations and fonts, and the wash over the whole row clashed with them (a red box
+   // cutting through avatars and names); the red text and the red bar on the left still mark the message.
+   let themed = crate::looks::active_file().is_some();
    if let Some(argb) = tint {
       let hsla = argb_to_hsla(argb);
       // The text color is inherited by child text runs.
       b.style_div(&mut outer, |s| {
          s.hsla(s.at.text_color, hsla);
-         // A faint wash of the tint behind the whole row.
-         let [h, sat, l, _] = hsla;
-         s.solid_background([h, sat, l, 0.12]);
+         if !themed {
+            // A faint wash of the tint behind the whole row.
+            let [h, sat, l, _] = hsla;
+            s.solid_background([h, sat, l, 0.12]);
+         }
       });
    }
    if !b.push_any(&mut outer, &mut orig) {

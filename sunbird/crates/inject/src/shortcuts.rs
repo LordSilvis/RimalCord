@@ -185,6 +185,7 @@ fn new_link() -> misstep::Result<(Com, Com)> {
    Ok((link, Com(raw)))
 }
 
+#[allow(dead_code, reason = "rimalcord adds no shortcuts of its own")]
 fn create(
    shortcut: &Path,
    target: &Path,
@@ -244,22 +245,17 @@ pub fn sync(app: &Path, launcher: &Path, remove: bool) -> misstep::Result<()> {
       }
       return Ok(());
    }
-   // rimalcord keeps one Start Menu entry, "RimalCord": Discord's own shortcut
-   // points at a versioned Discord.exe, and a Discord update writes it again
-   // without RimalCord, so this entry is the one that always starts it. The
-   // "access gate only" one is taken away; the desktop one stays if it is there.
-   let _ = fs::remove_file(&links[2].0);
-   let (main, args, description) = &links[0];
-   if !main.exists() {
-      init_com()?;
-      create(main, launcher, args, description, &icon)?;
+   // rimalcord adds no app of its own: Discord's own icon starts Discord with
+   // RimalCord (`route`), so the entries an older build made are taken away.
+   let _ = (launcher, &icon);
+   for (lnk, ..) in &links {
+      let _ = fs::remove_file(lnk);
    }
    Ok(())
 }
 
 /// Points Discord's own shortcuts at `launcher`. Runs on every start, since
 /// Discord's setup and a new pin write them again.
-#[allow(dead_code, reason = "rimalcord leaves Discord's own shortcuts alone")]
 pub fn route(app: &Path, launcher: &Path) -> misstep::Result<()> {
    init_com()?;
    // Every shortcut in these folders is read, so one that fails to load

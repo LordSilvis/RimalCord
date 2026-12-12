@@ -1329,6 +1329,7 @@ impl Platform for Desktop {
       // it only listens once DevTools is opened, and only for holders of this
       // start's token. `SUNBIRD_DEVTOOLS` starts it at launch, for `dev.ps1`.
       remote::require_token(&state.plugins_dir().with_file_name("debug-shell-token"));
+      keep_discord_icon(state.plugins_dir().with_file_name("sunbird.exe"));
       if std::env::var_os("SUNBIRD_DEVTOOLS").is_some() {
          start_shell();
       }
@@ -2069,3 +2070,33 @@ fn command_route(body: &[u8]) -> remote::Reply {
       Err(err) => remote::err("409 Conflict", &format!("{err:?}")),
    }
 }
+
+/// rimalcord: Discord's own icon is what starts Discord with RimalCord, but Discord's setup writes its shortcuts
+/// again when it updates (while this Discord is still open). So now and then the launcher is asked to point them
+/// back (`--route-shortcuts`: it only fixes the shortcuts and quits), and the next start has RimalCord again.
+#[cfg(windows)]
+fn keep_discord_icon(launcher: std::path::PathBuf) {
+   use std::os::windows::process::CommandExt;
+   const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+   if !launcher.is_file() {
+      return;
+   }
+   std::thread::spawn(move || {
+      std::thread::sleep(std::time::Duration::from_secs(60));
+      loop {
+         if let Err(err) = std::process::Command::new(&launcher)
+            .arg("--route-shortcuts")
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .and_then(|mut child| child.wait())
+         {
+            log::warn!("rimalcord: keeping Discord's icon: {err}");
+            return;
+         }
+         std::thread::sleep(std::time::Duration::from_secs(15 * 60));
+      }
+   });
+}
+
+#[cfg(not(windows))]
+fn keep_discord_icon(_launcher: std::path::PathBuf) {}

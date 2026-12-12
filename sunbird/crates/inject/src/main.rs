@@ -825,6 +825,14 @@ mod windows {
          uninstall(&local, &home, asked_app.as_deref());
          return Ok(());
       }
+      // rimalcord: only points Discord's own shortcuts back at the launcher
+      // (after Discord's setup wrote them again), then quits. Nothing starts.
+      if args.peek().is_some_and(|arg| arg == "--route-shortcuts") {
+         if let Some(app) = saved_app(&home) {
+            let _ = crate::shortcuts::route(&app, &home.join("sunbird.exe"));
+         }
+         return Ok(());
+      }
       let args: Vec<OsString> = args.collect();
       let installing =
          !dev_run(&args) && !same_file(&env::current_exe()?, &home.join("sunbird.exe"));
@@ -1083,13 +1091,15 @@ mod windows {
          })?;
       }
       // On every start (a self-update replaces the launcher in place, so it
-      // never counts as a fresh copy): the "RimalCord" Start Menu entry is
-      // there, the "access gate only" one isn't.
+      // never counts as a fresh copy): no "RimalCord" entries of its own.
       let _ = crate::shortcuts::sync(app, &launcher, false);
-      // rimalcord: Discord's own shortcuts are left alone. Rewriting another
-      // program's shortcuts is what malware does to stay on a PC, and Windows
-      // Defender flags it; RimalCord starts from its own "RimalCord" entry.
-      let _ = saved_app(home);
+      // Discord's own icon starts Discord with RimalCord. Discord's setup
+      // writes its shortcuts again on updates, so this runs on every start,
+      // and the runtime runs `--route-shortcuts` now and then while Discord is
+      // open. Routed shortcuts start the saved install, so only its are routed.
+      if saved_app(home).as_deref() == Some(app) {
+         let _ = crate::shortcuts::route(app, &launcher);
+      }
       let dll = home.join("phoenix.dll");
       let auto = auto_update(local, app);
       let installed = fs::read_to_string(home.join("version.txt")).unwrap_or_default();
