@@ -4,6 +4,15 @@ use std::{
 };
 
 use sunbird::plugin::{
+   commands::{
+      Argument,
+      Command,
+      Outcome,
+      Parameter,
+      ParameterKind,
+      Value as CommandValue,
+      declare,
+   },
    gateway::{
       Filter,
       Payload,
@@ -28,12 +37,20 @@ use sunbird::plugin::{
       Rendered,
       add_message_action,
       decorate,
+      toast,
    },
 };
 use sunbird_sdk::{
    Decoration,
    Event,
 };
+
+/// rimalcord: the slash command, like Vencord's chat bar translate button (translates what you're about to send).
+#[derive(Clone, Copy, sunbird_sdk::Tag)]
+enum Hook {
+   Main,
+   Send,
+}
 
 #[derive(Clone, Copy, sunbird_sdk::Choice)]
 enum Service {
@@ -64,6 +81,13 @@ struct Options {
       default = "en"
    )]
    target:     String,
+   #[setting(
+      key = "sendTarget",
+      title = "Language for /translate",
+      description = "What /translate turns your message into when you don't name a language, like en, de or es",
+      default = "en"
+   )]
+   send_target: String,
    #[setting(key = "service", title = "Service", default = Service::Google)]
    service:    Service,
    #[setting(
@@ -135,6 +159,7 @@ thread_local! {
    static DECORATOR: RefCell<Option<Decorator>> = const { RefCell::new(None) };
    static HOOKS: RefCell<Option<Subscription>> = const { RefCell::new(None) };
    static ACTION: RefCell<Option<Action>> = const { RefCell::new(None) };
+   static COMMAND: RefCell<Option<Command>> = const { RefCell::new(None) };
 }
 
 fn base_language(code: &str) -> String {
@@ -174,13 +199,15 @@ async fn language_name(code: &str) -> String {
 }
 
 async fn google(text: &str, target: &str) -> Result<Translation, String> {
+   // the same request Vencord's Translate makes
    let query = [
       ("params.client", "gtx"),
-      ("dataTypes", "TRANSLATION"),
-      ("key", GOOGLE_KEY),
-      ("query.sourceLanguage", "auto"),
-      ("query.targetLanguage", target),
+      ("query.source_language", "auto"),
+      ("query.target_language", target),
+      ("query.display_language", "en-US"),
       ("query.text", text),
+      ("key", GOOGLE_KEY),
+      ("data_types", "TRANSLATION"),
    ]
    .iter()
    .map(|(name, value)| format!("{name}={}", url_encode(value)))
@@ -319,6 +346,21 @@ fn show_under(id: u64, text: String) {
    });
 }
 
+/// Whether `id` shows a translation now.
+fn shown(id: u64) -> bool {
+   NOTES.with_borrow(|notes| notes.iter().any(|(key, _)| *key == id))
+}
+
+/// Takes the translation away again, like Vencord's "Dismiss".
+fn dismiss(id: u64) {
+   NOTES.with_borrow_mut(|notes| notes.retain(|(key, _)| *key != id));
+   DECORATOR.with_borrow(|slot| {
+      if let Some(decorator) = slot.as_ref() {
+         decorator.invalidate(Some(id));
+      }
+   });
+}
+
 async fn translate_message(id: u64, content: &str, quiet: bool) {
    if content.trim().is_empty() {
       return;
@@ -332,6 +374,7 @@ async fn translate_message(id: u64, content: &str, quiet: bool) {
          Err(err) => {
             if !quiet {
                show_under(id, format!("Translation failed: {err}"));
+               toast(&format!("Couldn't translate: {err}"));
             } else {
                write(Level::Warn, &format!("translating {id}: {err}"));
             }
@@ -347,7 +390,37 @@ async fn translate_message(id: u64, content: &str, quiet: bool) {
       }
       return;
    }
-   show_under(id, format!("{} ({})", translation.text, translation.label));
+   let from = if translation.label.is_empty() { translation.from.clone() } else { translation.label.clone() };
+   show_under(id, format!("{}\n-# 🌐 translated from {from} · use Translate again to hide it", translation.text));
+}
+
+/// `/translate hola que tal` or `/translate hello to: de`: the message is sent translated.
+async fn translate_outgoing(arguments: &[Argument]) -> Outcome {
+   let text_of = |name: &str| {
+      arguments
+         .iter()
+         .find(|argument| argument.name == name)
+         .and_then(|argument| match &argument.value {
+            CommandValue::Text(text) => Some(text.trim().to_owned()),
+            _ => None,
+         })
+         .unwrap_or_default()
+   };
+   let text = text_of("text");
+   if text.is_empty() {
+      return Outcome::Reply("Type what you want to send, like /translate wie geht's to: en".to_owned());
+   }
+   let options = Options::load();
+   let asked = text_of("to");
+   let target = if asked.is_empty() { options.send_target.trim().to_owned() } else { asked };
+   let target = if target.is_empty() { "en".to_owned() } else { target };
+   if !target.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') || target.len() > 10 {
+      return Outcome::Reply(format!("{target} isn't a language code, try en, de, es or fr"));
+   }
+   match translate(&text, &target, options.service, &options.kagi_token).await {
+      Ok(translation) => Outcome::Send(translation.text),
+      Err(err) => Outcome::Reply(format!("Couldn't translate: {err}")),
+   }
 }
 
 struct Translate;
@@ -355,19 +428,20 @@ struct Translate;
 #[sunbird_sdk::plugin(
    settings: Options,
    grants: [gateway, http],
-   description: "Translates messages from the message menu, or every message in selected channels, using Kagi or Google",
-   version: "0.3.1",
-   author: "amaanq",
+   tags: Hook,
+   description: "Like Vencord's Translate: Translate in the message menu shows the message in your language (again hides it), /translate sends your message translated, and chosen channels translate by themselves",
+   version: "1.0.0",
+   author: "amaanq, Rimals",
 )]
 impl Plugin for Translate {
    async fn init() -> Result<(), String> {
-      let subscription = subscribe(0, Event::MessageCreate.name(), Filter {
+      let subscription = subscribe(Hook::Main.into(), Event::MessageCreate.name(), Filter {
          channel: None,
          guild:   None,
          author:  None,
       })?;
-      let decorator = decorate(0, Decoration::MessageContent.name(), 0)?;
-      let action = add_message_action(0, &MessageAction {
+      let decorator = decorate(Hook::Main.into(), Decoration::MessageContent.name(), 0)?;
+      let action = add_message_action(Hook::Main.into(), &MessageAction {
          row:         UiChoice {
             label:  "Translate".to_owned(),
             icon:   None,
@@ -377,13 +451,37 @@ impl Plugin for Translate {
          conditional: true,
          children:    vec![],
       })?;
+      let command = declare(
+         Hook::Send.into(),
+         "translate",
+         "Send a message translated, like Vencord's translate button",
+         None,
+         &[
+            Parameter {
+               name:        "text".to_owned(),
+               description: "What you want to send".to_owned(),
+               kind:        ParameterKind::Text,
+               required:    true,
+            },
+            Parameter {
+               name:        "to".to_owned(),
+               description: "Language code like en, de or es (else the one in the settings)".to_owned(),
+               kind:        ParameterKind::Text,
+               required:    false,
+            },
+         ],
+      );
+      match command {
+         Ok(command) => COMMAND.set(Some(command)),
+         Err(err) => write(Level::Warn, &format!("translate: /translate: {err:?}")),
+      }
       DECORATOR.set(Some(decorator));
       HOOKS.set(Some(subscription));
       ACTION.set(Some(action));
       Ok(())
    }
 
-   async fn gateway_event(_tag: u32, payload: &Payload) {
+   async fn gateway_event(_tag: Hook, payload: &Payload) {
       let Some(message) = payload.message() else {
          return;
       };
@@ -406,25 +504,33 @@ impl Plugin for Translate {
       translate_message(id, &content, true).await;
    }
 
-   fn action_visible(_tag: u32, message: &sunbird::plugin::entities::Message) -> bool {
+   fn action_visible(_tag: Hook, message: &sunbird::plugin::entities::Message) -> bool {
       message
          .content()
          .is_some_and(|content| !content.trim().is_empty())
    }
 
    async fn message_action(
-      _tag: u32,
+      _tag: Hook,
       _child: Option<u32>,
       message: &sunbird::plugin::entities::Message,
    ) {
       let Some(id) = message.id() else {
          return;
       };
+      if shown(id) {
+         dismiss(id);
+         return;
+      }
       let content = message.content().unwrap_or_default();
       translate_message(id, &content, false).await;
    }
 
-   fn render(_tag: u32, id: u64) -> Option<Rendered> {
+   async fn command_with(_tag: Hook, arguments: Vec<Argument>, _place: sunbird::plugin::types::Place) -> Outcome {
+      translate_outgoing(&arguments).await
+   }
+
+   fn render(_tag: Hook, id: u64) -> Option<Rendered> {
       NOTES.with_borrow(|notes| {
          notes.iter().find(|(key, _)| *key == id).map(|(_, text)| {
             Rendered {
